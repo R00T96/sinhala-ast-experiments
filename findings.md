@@ -1,0 +1,94 @@
+# Findings
+
+## Current Understanding
+
+**Bootstrap phase complete. Environment verified. Data acquisition in progress.**
+
+The Sinhala ASR landscape is significantly better than initially estimated:
+- OpenSLR 52 provides **185K labeled utterances** (FLAC + Sinhala transcriptions), publicly available with no authentication
+- 22 Sinhala-related datasets found on HuggingFace, including a 12.3GB STT corpus and a 1.7GB multi-speaker TTS corpus
+- The "start from alphabet" approach (Stages 0-1 in BOOTSTRAP.md) is now a fallback, not the starting point
+
+The compute environment is confirmed viable:
+- PyTorch 2.6.0+cu124 runs on Quadro P620 with full CUDA support
+- Whisper-small (244M params) will consume ~250-500MB VRAM at inference, leaving 3.5GB for LoRA training
+- Combined inference + training budget estimated at ~2.1GB — well within the 4GB envelope
+
+## Patterns and Insights
+
+### Dataset Access Pattern (HuggingFace 2026)
+- HF `datasets` v4.8+ breaks backward compat — rejects loading scripts used by FLEURS, xtreme_s, etc.
+- Common Voice datasets are gated (require auth token + license acceptance)
+- **Workaround:** Download raw data from primary sources (OpenSLR) rather than relying on HF dataset loaders
+- The `huggingface_hub` API (`HfApi.list_datasets`, `hf_hub_download`) works reliably for metadata + direct file download
+
+### PyTorch CUDA on Windows with uv
+- `uv pip install torch --index-url https://download.pytorch.org/whl/cu124` correctly installs CUDA build
+- BUT `uv run` with pyproject.toml re-resolves torch from PyPI → CPU build, **overwriting** CUDA install
+- **Workaround:** Use `.venv/Scripts/python` directly, never `uv run` for this project
+- The `hatchling` build backend also requires explicit `[tool.hatch.build.targets.wheel]` config
+
+### Sinhala Dataset Landscape (better than expected)
+- NLPC-UOM (University of Moratuwa) maintains 15+ Sinhala NLP datasets on HuggingFace
+- Code-switching dataset exists (`Sinhala-English-Code-Mixed-Code-Switched-Dataset`) — directly relevant to real Sinhala speech
+- Multiple independent TTS datasets suggest an active Sinhala speech research community
+
+## Lessons and Constraints
+
+- Quadro P620 = 4GB VRAM. All models + training must fit in this envelope.
+- PyTorch CUDA verified working. Use `.venv/Scripts/python`, NOT `uv run`.
+- CUDA 12.8 hardware, cu124 torch build — compatible.
+- Prototype must be a single application — no Docker, no queues, no Telegram.
+- Goal: prove the learning loop works, not build a production system.
+- OpenSLR 52 shards are ~900MB each, 16 shards total (~14GB). One shard sufficient for prototype.
+- `PYTHONIOENCODING=utf-8` required on Windows for Sinhala text output to console.
+
+## H1 Result: Whisper-small Baseline (REFUTED)
+
+**WER: 256.1% | CER: 375.9%** — Whisper-small has essentially zero useful Sinhala ASR capability.
+
+The model generates degenerate repetition loops: `න්න්න්` or `කින් කින් කින්`. This is a known Whisper failure mode when the language-specific acoustic mapping is untrained. The Sinhala language tokens exist in Whisper's vocabulary, but the decoder-to-acoustic alignment is missing.
+
+Key numbers:
+- 50 eval samples, all produced valid (non-empty) output
+- Average inference time: 6.45s/sample on P620 (GPU memory: 968 MB for base model)
+- Every single prediction was garbage — not a single recognizable Sinhala word
+
+**Implication for H2:** The baseline is so low that even modest LoRA fine-tuning should show dramatic improvement. The >5% absolute WER reduction bar is trivially achievable if the model learns *anything*.
+
+## H2 Result: LoRA Fine-tuning (IN PROGRESS)
+
+### Run 1: 200 samples, 3 epochs
+- WER: 256.1% → 153.6% (102.5% absolute improvement)
+- CER: 375.9% → 367.5% (minimal change)
+- Training loss: 6.49 → 4.40 (steady decrease)
+- GPU memory: 975 MB → 1006 MB peak (massive headroom in 4GB budget)
+- Training time: 16.5 min on P620
+
+**The model is learning but hasn't crossed the coherence threshold.** Output went from `න්න්න්` repetitions to different character repetitions (`වුවුවු`, `වවવવ`). The decoder is shifting which tokens it repeats, but hasn't learned to produce varied sequences.
+
+**Key insight:** 200 samples + 3 epochs is far too little for a from-scratch language mapping. Whisper-small's Sinhala knowledge is so weak that we need significantly more exposure.
+
+### Run 2: 2000 samples, 5 epochs (CONFIRMED)
+- **WER: 256.1% → 74.3% (181.9% absolute reduction)**
+- **CER: 375.9% → 25.0%**
+- Training loss: 6.49 → 0.36 (fully converged)
+- Training time: 551 min (9.2 hours) on P620
+- The model broke through the repetition collapse and now produces recognizable Sinhala
+
+Sample outputs (post-training):
+| Reference | Prediction |
+|-----------|------------|
+| අයෙත් සහෝ බොහොම ස්තූතියි | ආයෙත් සහෝ බෝම සිතුවිති |
+| ඔය සන්නිවේදන කුළුණු වලින් | ඔවෙ සන්නිවේ දන කුළුණු වලින් |
+| නීති උපාධිය සඳහා අධ්‍යාපන කටයුතු කරනවා | උහිති උවාදිය සඳහා අද්‍යාප්‍රණ කටිතු කරනවා |
+
+**Key finding:** There is a sharp coherence threshold between 200 and 2000 training samples. Below it, the model repeats characters. Above it, it produces real Sinhala with phonetic errors. CER 25% means ~1 in 4 characters is wrong — mostly substitutions (ආ↔අ, බෝම↔බොහොම), not insertions/deletions.
+
+## Open Questions
+
+1. ~~How much Sinhala data actually exists?~~ **ANSWERED:** 185K labeled utterances (OpenSLR 52) + 12.3GB additional STT data
+2. ~~What is Whisper-small's baseline WER on Sinhala?~~ **ANSWERED (H1):** 256.1% WER — catastrophically bad, degenerate repetitions
+3. ~~Can LoRA training fit in 4GB VRAM alongside the base model?~~ **ANSWERED (H2):** Yes — peak 1006 MB, only 25% of 4GB. batch=4 is the sweet spot; batch=16 causes thrashing.
+4. What EWC lambda value balances learning vs forgetting for this model size?
+5. How many corrections are needed to see measurable WER improvement?

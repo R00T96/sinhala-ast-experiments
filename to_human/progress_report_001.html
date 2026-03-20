@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sinhala Voice Prototype — Progress Report #1</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; max-width: 900px; margin: 2em auto; padding: 0 1em; color: #1a1a2e; background: #f8f9fa; }
+  h1 { color: #16213e; border-bottom: 3px solid #0f3460; padding-bottom: 0.3em; }
+  h2 { color: #0f3460; margin-top: 2em; }
+  h3 { color: #533483; }
+  .card { background: white; border-radius: 8px; padding: 1.5em; margin: 1em 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .metric { display: inline-block; text-align: center; padding: 1em 2em; margin: 0.5em; border-radius: 8px; }
+  .metric .value { font-size: 2em; font-weight: bold; }
+  .metric .label { font-size: 0.85em; color: #666; margin-top: 0.3em; }
+  .bad { background: #ffe6e6; color: #c0392b; }
+  .medium { background: #fff3cd; color: #856404; }
+  .good { background: #d4edda; color: #155724; }
+  .info { background: #d1ecf1; color: #0c5460; }
+  table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+  th, td { padding: 0.6em 1em; text-align: left; border-bottom: 1px solid #dee2e6; }
+  th { background: #e9ecef; font-weight: 600; }
+  .status-refuted { color: #c0392b; font-weight: bold; }
+  .status-running { color: #f39c12; font-weight: bold; }
+  .status-untested { color: #7f8c8d; }
+  code { background: #e9ecef; padding: 0.2em 0.4em; border-radius: 3px; font-size: 0.9em; }
+  .chart { background: white; border-radius: 8px; padding: 1.5em; margin: 1em 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .bar { height: 24px; border-radius: 4px; margin: 4px 0; position: relative; }
+  .bar-label { position: absolute; left: 8px; top: 2px; font-size: 0.8em; color: white; font-weight: 600; }
+  .bar-value { position: absolute; right: 8px; top: 2px; font-size: 0.8em; color: white; font-weight: 600; }
+  .sinhala { font-size: 1.1em; }
+  footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid #dee2e6; color: #666; font-size: 0.85em; }
+</style>
+</head>
+<body>
+
+<h1>Sinhala Voice Prototype — Progress Report #1</h1>
+<p><strong>Date:</strong> 2026-03-20 &nbsp;|&nbsp; <strong>Phase:</strong> Hypothesis Testing &nbsp;|&nbsp; <strong>Experiments:</strong> 2 completed, 1 running</p>
+
+<h2>Research Question</h2>
+<div class="card">
+<p>Can a Whisper-small model with LoRA adapters learn Sinhala ASR from minimal seed data and continuously improve through human corrections, using EWC to prevent catastrophic forgetting, all on consumer hardware (Quadro P620, 4GB VRAM)?</p>
+</div>
+
+<h2>Key Metrics</h2>
+<div style="text-align: center;">
+  <div class="metric bad">
+    <div class="value">256.1%</div>
+    <div class="label">Baseline WER (H1)</div>
+  </div>
+  <div class="metric medium">
+    <div class="value">153.6%</div>
+    <div class="label">After 200-sample LoRA</div>
+  </div>
+  <div class="metric info">
+    <div class="value">975 MB</div>
+    <div class="label">GPU Memory (of 4096 MB)</div>
+  </div>
+  <div class="metric good">
+    <div class="value">16.5 min</div>
+    <div class="label">Training Time (200 samples)</div>
+  </div>
+</div>
+
+<h2>Hypothesis Status</h2>
+<table>
+  <tr><th>ID</th><th>Hypothesis</th><th>Status</th><th>Result</th></tr>
+  <tr>
+    <td>H1</td>
+    <td>Whisper-small has non-trivial Sinhala capability (WER &lt; 80%)</td>
+    <td class="status-refuted">REFUTED</td>
+    <td>WER 256.1% — degenerate repetition loops</td>
+  </tr>
+  <tr>
+    <td>H2</td>
+    <td>LoRA fine-tuning on &lt;1hr data reduces WER &gt;5% absolute</td>
+    <td class="status-running">RUNNING</td>
+    <td>Run 1: 256→154% (102% drop). Run 2: 2K samples training...</td>
+  </tr>
+  <tr>
+    <td>H3</td>
+    <td>EWC prevents forgetting during online corrections</td>
+    <td class="status-untested">UNTESTED</td>
+    <td>Blocked on H2</td>
+  </tr>
+  <tr>
+    <td>H4</td>
+    <td>Full bootstrap shows monotonic WER decrease</td>
+    <td class="status-untested">UNTESTED</td>
+    <td>Blocked on H2/H3</td>
+  </tr>
+</table>
+
+<h2>H1: Whisper-small Baseline</h2>
+<div class="card">
+<p><strong>Finding:</strong> Whisper-small has essentially zero useful Sinhala ASR capability out of the box.</p>
+<p>The model produces degenerate repetition loops for every input:</p>
+<table>
+  <tr><th>Reference (Sinhala)</th><th>Model Output</th></tr>
+  <tr>
+    <td class="sinhala">අයෙත් සහෝ බොහොම ස්තූතියි</td>
+    <td class="sinhala" style="color:#c0392b">අහින්න්න්න්න්න්න්න්න්න්...</td>
+  </tr>
+  <tr>
+    <td class="sinhala">නීති උපාධිය සඳහා අධ්‍යාපන කටයුතු කරනවා</td>
+    <td class="sinhala" style="color:#c0392b">අපි දැන්න්න්න්න්න්න්න්...</td>
+  </tr>
+  <tr>
+    <td class="sinhala">මේ සඳහා කල්‍යාණ මිත්‍ර සේවනය වැදගත් වන බව</td>
+    <td class="sinhala" style="color:#c0392b">අපි අපි දැන්න්න්න්න්...</td>
+  </tr>
+</table>
+<p>This is a known Whisper failure mode: the Sinhala language tokens exist in the vocabulary but the acoustic-to-text mapping is untrained. The model falls into repetition collapse.</p>
+</div>
+
+<h2>H2: LoRA Fine-tuning</h2>
+<div class="card">
+<h3>Run 1: 200 samples, 3 epochs</h3>
+
+<div class="chart">
+  <p><strong>Training Loss Trajectory</strong></p>
+  <div style="display: flex; align-items: flex-end; height: 150px; gap: 4px; padding: 0 20px;">
+    <div style="flex: 1; background: #c0392b; height: 100%; border-radius: 3px 3px 0 0; position: relative;" title="Step 10: 6.487">
+      <span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 0.7em;">6.49</span>
+    </div>
+    <div style="flex: 1; background: #e74c3c; height: 86%; border-radius: 3px 3px 0 0;" title="Step 20: 5.592">
+      <span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 0.7em;"></span>
+    </div>
+    <div style="flex: 1; background: #f39c12; height: 77%; border-radius: 3px 3px 0 0;" title="Step 30: 4.966"></div>
+    <div style="flex: 1; background: #f1c40f; height: 73%; border-radius: 3px 3px 0 0;" title="Step 40: 4.735"></div>
+    <div style="flex: 1; background: #f1c40f; height: 70%; border-radius: 3px 3px 0 0;" title="Step 50: 4.563"></div>
+    <div style="flex: 1; background: #2ecc71; height: 68%; border-radius: 3px 3px 0 0;" title="Step 60: 4.431"></div>
+    <div style="flex: 1; background: #27ae60; height: 68%; border-radius: 3px 3px 0 0;" title="Step 70: 4.397">
+      <span style="position: absolute; top: -20px; right: 0; font-size: 0.7em;">4.40</span>
+    </div>
+  </div>
+  <div style="display: flex; justify-content: space-between; padding: 4px 20px; font-size: 0.7em; color: #666;">
+    <span>Step 10</span><span>Step 20</span><span>Step 30</span><span>Step 40</span><span>Step 50</span><span>Step 60</span><span>Step 70</span>
+  </div>
+</div>
+
+<p><strong>Result:</strong> WER improved from 256.1% to 153.6% (102.5% absolute), but output is still degenerate repetitions with different characters.</p>
+<p><strong>Interpretation:</strong> 200 samples is insufficient to break the repetition collapse. The model shifted which tokens it repeats but hasn't learned varied sequence generation.</p>
+
+<h3>Run 2: 2000 samples, 5 epochs (IN PROGRESS)</h3>
+<p>10x more data, 3x higher learning rate (3e-4), 1250 training steps. Estimated completion: ~4.5 hours on P620.</p>
+</div>
+
+<h2>Hardware Validation</h2>
+<div class="card">
+<table>
+  <tr><th>Component</th><th>Measured</th><th>Budget</th><th>Status</th></tr>
+  <tr><td>Base model (Whisper-small)</td><td>968 MB</td><td>1000 MB</td><td style="color: green;">OK</td></tr>
+  <tr><td>+ LoRA adapters</td><td>975 MB</td><td>1050 MB</td><td style="color: green;">OK</td></tr>
+  <tr><td>Peak training</td><td>1006 MB</td><td>2100 MB</td><td style="color: green;">OK</td></tr>
+  <tr><td>LoRA params</td><td>1,769,472 (0.73%)</td><td>~1.5M</td><td style="color: green;">OK</td></tr>
+  <tr><td>Inference time</td><td>6.45s/sample</td><td>&lt;10s</td><td style="color: green;">OK</td></tr>
+  <tr><td>Training throughput</td><td>13.2s/step (batch=4)</td><td>—</td><td style="color: green;">Viable</td></tr>
+</table>
+<p><strong>Critical finding:</strong> The 4GB VRAM budget has massive headroom. Peak training used only 1006 MB — less than 25% of the 4096 MB envelope. This means we could potentially use Whisper-medium or larger batch sizes.</p>
+</div>
+
+<h2>Data Landscape</h2>
+<div class="card">
+<p><strong>OpenSLR 52 (Primary):</strong> 155,937 samples total. Shard 0 contains 11,550 FLAC files. We're using 2,000 for training, 200 for eval.</p>
+<p><strong>Available for scale-up:</strong></p>
+<ul>
+  <li>9,350 more samples from shard 0 alone</li>
+  <li>15 additional shards (~144K more samples)</li>
+  <li>pavi1561/Sinhala_speech_to_text: 12.3GB additional STT data</li>
+</ul>
+</div>
+
+<h2>Key Lessons So Far</h2>
+<div class="card">
+<ol>
+  <li><strong>Whisper-small's Sinhala = near-zero:</strong> Not "weak" — completely non-functional. Every output is repetition loops.</li>
+  <li><strong>VRAM is not the bottleneck:</strong> Model + LoRA + training = ~1GB. The P620's 4GB is more than sufficient. Training time is the constraint.</li>
+  <li><strong>200 samples insufficient:</strong> The loss decreases but doesn't cross the coherence threshold. Need orders of magnitude more exposure.</li>
+  <li><strong>HF datasets v4.8 breaks audio:</strong> torchcodec is required but incompatible with PyTorch 2.6. Workaround: load audio with soundfile in the data collator.</li>
+  <li><strong>transformers 5.3:</strong> <code>tokenizer</code> param renamed to <code>processing_class</code> in Trainer.</li>
+</ol>
+</div>
+
+<h2>Next Steps</h2>
+<div class="card">
+<ol>
+  <li><strong>H2b results</strong> — Wait for 2K-sample training to complete (~4.5 hours)</li>
+  <li>If still degenerate → scale to full shard (11K samples) or all 16 shards</li>
+  <li>If coherent → proceed to H3 (EWC correction loop)</li>
+  <li>If coherent → H4 (full bootstrap trajectory visualization)</li>
+</ol>
+</div>
+
+<footer>
+  <p>Generated by autoresearch agent | Sinhala Voice Prototype | 2026-03-20</p>
+</footer>
+
+</body>
+</html>

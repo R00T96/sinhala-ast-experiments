@@ -1,0 +1,89 @@
+project: sinhala-voice-prototype
+question: >
+  Can a Whisper-small model with LoRA adapters learn Sinhala ASR from minimal
+  seed data and continuously improve through human corrections, using EWC to
+  prevent catastrophic forgetting, all on consumer hardware (Quadro P620, 4GB VRAM)?
+
+status: inner_loop
+phase: hypothesis_testing
+started: "2026-03-20"
+
+hardware:
+  gpu: "NVIDIA Quadro P620"
+  vram_mb: 4096
+  ram_gb: 32
+  cpu: "Intel Core 10th Gen ~2.6 GHz"
+  cuda: "12.8"
+  torch: "2.6.0+cu124"
+  os: "Windows 10 Enterprise"
+
+environment:
+  python: "3.11.12"
+  torch: "2.6.0+cu124"
+  transformers: "5.3.0"
+  peft: "0.18.1"
+  datasets: "4.8.3"
+  note: "Use .venv/Scripts/python directly, NOT uv run (CUDA override issue)"
+
+hypotheses:
+  H1:
+    statement: "Whisper-small has non-trivial Sinhala capability out of the box (WER < 80%)"
+    status: refuted
+    result: "WER 256.1%, CER 375.9% — degenerate repetition loops, no useful Sinhala output"
+    priority: 1
+    next: false
+  H2:
+    statement: "LoRA fine-tuning on <1hr Sinhala data measurably reduces WER (>5% absolute)"
+    status: confirmed
+    result: "WER 256.1% -> 74.3% (181.9% absolute reduction). CER 375.9% -> 25.0%. Model produces recognizable Sinhala."
+    priority: 2
+    next: false
+  H3:
+    statement: "Online corrections with EWC improve targeted words without degrading overall WER"
+    status: untested
+    priority: 3
+    next: true
+  H4:
+    statement: "The full bootstrap loop (baseline -> fine-tune -> correct -> improve) shows monotonic WER decrease"
+    status: untested
+    priority: 4
+
+datasets:
+  openslr_52:
+    status: verified
+    source: "https://www.openslr.org/52/"
+    samples: 155937
+    train: 132546
+    test: 23391
+    format: "FLAC + TSV manifests"
+    shards: 16
+    shard_size_mb: 900
+    note: "PRIMARY — downloading shard 0"
+  common_voice_si:
+    status: blocked
+    reason: "Requires HF auth token"
+    source: "mozilla-foundation/common_voice_17_0"
+  fleurs_sin:
+    status: blocked
+    reason: "Legacy loading script rejected by datasets v4.8+"
+    source: "google/fleurs"
+  pavi1561_stt:
+    status: verified_metadata
+    source: "pavi1561/Sinhala_speech_to_text"
+    size_gb: 12.3
+    samples: "10K-100K"
+  keshan_tts:
+    status: verified_metadata
+    source: "keshan/multispeaker-tts-sinhala"
+    size_gb: 1.7
+  mms_tts_sin:
+    status: unverified
+    source: "facebook/mms-tts-sin"
+
+metrics:
+  primary: "WER (Word Error Rate) via jiwer"
+  secondary: "CER (Character Error Rate)"
+  baseline: null
+
+experiments_run: 4
+last_updated: "2026-03-21T06:00:00"

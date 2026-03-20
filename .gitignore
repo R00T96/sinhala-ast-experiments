@@ -1,0 +1,21 @@
+# Data (large audio files, zips)
+data/
+adapters/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Training outputs
+experiments/*/results/
+adapters/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
