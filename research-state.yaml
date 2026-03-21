@@ -40,13 +40,15 @@ hypotheses:
     next: false
   H3:
     statement: "Online corrections with EWC improve targeted words without degrading overall WER"
-    status: untested
+    status: confirmed
+    result: "10 corrections, 20 steps. No-EWC: targeted 0% WER, overall 71.3%. EWC: targeted 10.8%, overall 70.9%. No forgetting observed."
     priority: 3
-    next: true
+    next: false
   H4:
     statement: "The full bootstrap loop (baseline -> fine-tune -> correct -> improve) shows monotonic WER decrease"
     status: untested
     priority: 4
+    next: true
 
 datasets:
   openslr_52:
@@ -85,5 +87,5 @@ metrics:
   secondary: "CER (Character Error Rate)"
   baseline: null
 
-experiments_run: 4
-last_updated: "2026-03-21T06:00:00"
+experiments_run: 5
+last_updated: "2026-03-21T16:00:00"

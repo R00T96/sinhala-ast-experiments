@@ -100,3 +100,14 @@
 - GPU memory: 1006 MB peak (25% of 4GB budget)
 - **Key insight:** 200 samples insufficient, 2000 samples breaks the coherence threshold
 - batch=16 caused GPU thrashing on P620 (5min/step vs 13s). batch=4 is the P620's sweet spot.
+
+### H3: EWC Correction Experiment (next day, completed)
+- Re-trained base LoRA (same as H2b), then applied 10 corrections with 20 gradient steps
+- Tested with and without EWC (lambda=0.4, Fisher from 100 samples)
+- **RESULT: H3 CONFIRMED — corrections improve targeted words, no forgetting**
+- Without EWC: targeted WER 75.7% → 0.0% (perfect memorization), overall 75.5% → 71.3%
+- With EWC: targeted WER 75.7% → 10.8%, overall 75.5% → 70.9%
+- No catastrophic forgetting in either case — both improved overall WER
+- EWC acts as regularizer: prevents overfitting to corrections (10.8% vs 0.0%)
+- **Key insight:** With only 10 corrections from same distribution, forgetting doesn't trigger.
+  Need out-of-distribution corrections or many more correction rounds to stress-test EWC.

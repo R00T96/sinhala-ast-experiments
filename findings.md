@@ -85,10 +85,30 @@ Sample outputs (post-training):
 
 **Key finding:** There is a sharp coherence threshold between 200 and 2000 training samples. Below it, the model repeats characters. Above it, it produces real Sinhala with phonetic errors. CER 25% means ~1 in 4 characters is wrong — mostly substitutions (ආ↔අ, බෝම↔බොහොම), not insertions/deletions.
 
+## H3 Result: EWC Correction Loop (CONFIRMED)
+
+10 corrections applied with 20 gradient steps each, tested with and without EWC (lambda=0.4):
+
+| Metric | Pre-correction | No EWC | With EWC |
+|--------|---------------|--------|----------|
+| Overall WER | 75.5% | 71.3% (-4.2%) | 70.9% (-4.6%) |
+| Targeted WER | 75.7% | **0.0%** | 10.8% |
+| Targeted CER | 27.6% | **0.0%** | 8.4% |
+
+**Key findings:**
+1. **Corrections work immediately** — 10 samples + 20 steps = measurable improvement
+2. **No catastrophic forgetting** — overall WER improved in both cases
+3. **EWC regularizes** — prevents full memorization (10.8% vs 0% targeted) while giving slightly better overall WER
+4. **Without EWC** achieves perfect memorization of corrections — useful for high-confidence corrections
+5. The forgetting problem may only appear with many correction rounds or out-of-distribution data
+
+**Implication:** The continuous learning loop is viable. Human corrections can be applied online with immediate effect. EWC is a safety net for when forgetting eventually occurs.
+
 ## Open Questions
 
 1. ~~How much Sinhala data actually exists?~~ **ANSWERED:** 185K labeled utterances (OpenSLR 52) + 12.3GB additional STT data
 2. ~~What is Whisper-small's baseline WER on Sinhala?~~ **ANSWERED (H1):** 256.1% WER — catastrophically bad, degenerate repetitions
 3. ~~Can LoRA training fit in 4GB VRAM alongside the base model?~~ **ANSWERED (H2):** Yes — peak 1006 MB, only 25% of 4GB. batch=4 is the sweet spot; batch=16 causes thrashing.
-4. What EWC lambda value balances learning vs forgetting for this model size?
-5. How many corrections are needed to see measurable WER improvement?
+4. ~~What EWC lambda value balances learning vs forgetting for this model size?~~ **PARTIALLY ANSWERED (H3):** lambda=0.4 prevents full memorization (10.8% vs 0% targeted WER) while preserving overall WER. No forgetting observed with 10 in-distribution corrections. Need out-of-distribution tests.
+5. ~~How many corrections are needed to see measurable WER improvement?~~ **ANSWERED (H3):** 10 corrections with 20 gradient steps improved overall WER by 4.2-4.6% absolute. Even single-digit corrections are effective.
+6. At what point does catastrophic forgetting kick in? (Need to stress-test with many correction rounds or OOD data)
