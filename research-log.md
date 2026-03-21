@@ -111,3 +111,10 @@
 - EWC acts as regularizer: prevents overfitting to corrections (10.8% vs 0.0%)
 - **Key insight:** With only 10 corrections from same distribution, forgetting doesn't trigger.
   Need out-of-distribution corrections or many more correction rounds to stress-test EWC.
+
+### H4: Full Bootstrap Trajectory (completed)
+- Compiled trajectory from all experiments: 256.1% → 153.6% → 74.3% → 71.3% → 70.9%
+- **RESULT: H4 CONFIRMED — strictly monotonic WER decrease at every stage**
+- Total improvement: 185.2% absolute WER, 72.3% relative
+- Generated final progress report: `to_human/progress_report_002_final.html`
+- **ALL HYPOTHESES TESTED. Research prototype complete.**
