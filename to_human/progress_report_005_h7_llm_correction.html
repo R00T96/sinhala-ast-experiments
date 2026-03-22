@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>H7 Result: LLM Error Correction Failed — Important Discovery</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; max-width: 960px; margin: 2em auto; padding: 0 1.5em; color: #1a1a2e; background: #f8f9fa; }
+  h1 { color: #16213e; border-bottom: 3px solid #c0392b; padding-bottom: 0.3em; font-size: 1.8em; }
+  h2 { color: #0f3460; margin-top: 2em; border-left: 4px solid #533483; padding-left: 0.5em; }
+  .card { background: white; border-radius: 8px; padding: 1.5em; margin: 1em 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .verdict { text-align: center; padding: 1.5em; border-radius: 8px; margin: 1em 0; }
+  .verdict-no { background: #ffe6e6; border: 2px solid #c0392b; }
+  .metric { display: inline-block; text-align: center; padding: 1em 1.5em; margin: 0.5em; border-radius: 8px; }
+  .metric .value { font-size: 2em; font-weight: bold; }
+  .metric .label { font-size: 0.8em; color: #666; margin-top: 0.3em; }
+  .bad { background: #ffe6e6; color: #c0392b; }
+  .good { background: #d4edda; color: #155724; }
+  .neutral { background: #e9ecef; color: #495057; }
+  .warning { background: #fff3cd; color: #856404; }
+  table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+  th, td { padding: 0.7em 1em; text-align: left; border-bottom: 1px solid #dee2e6; }
+  th { background: #e9ecef; font-weight: 600; }
+  tr:hover { background: #f1f3f5; }
+  .highlight-bad { background: #ffe6e6; }
+  .highlight-good { background: #d4edda; }
+  .insight { background: #e8f4fd; border-left: 4px solid #2196F3; padding: 1em 1.5em; margin: 1em 0; border-radius: 0 8px 8px 0; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 1em 1.5em; margin: 1em 0; border-radius: 0 8px 8px 0; }
+  .example { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 0.8em 1em; margin: 0.5em 0; font-size: 0.9em; }
+  .example .label { font-weight: 600; font-size: 0.8em; color: #666; }
+  .example .sinhala { font-size: 1.1em; }
+  .arrow-red { color: #c0392b; font-weight: bold; }
+  .arrow-green { color: #155724; font-weight: bold; }
+  .chart-container { background: white; border-radius: 8px; padding: 2em; margin: 1.5em 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .bar-chart { display: flex; align-items: flex-end; height: 300px; gap: 15px; padding: 0 10px; border-bottom: 2px solid #333; border-left: 2px solid #333; position: relative; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .bar { width: 60px; border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+  .bar-value { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 0.8em; font-weight: 700; white-space: nowrap; }
+  .bar-label { font-size: 0.7em; text-align: center; margin-top: 8px; color: #555; max-width: 100px; }
+  footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid #dee2e6; color: #666; font-size: 0.85em; }
+</style>
+</head>
+<body>
+
+<h1>H7: LLM Error Correction — Why Claude Can't Fix Whisper</h1>
+<p><strong>Date:</strong> 2026-03-22 | <strong>Phase 2, Experiments 3-4</strong> | Two negative results with a deep insight</p>
+
+<div class="verdict verdict-no">
+  <div style="font-size: 1em; max-width: 700px; margin: 0 auto 0.5em;">Can Claude API fix Sinhala speech recognition errors from Whisper?</div>
+  <div style="font-size: 2em; font-weight: bold; color: #c0392b;">NO — Both attempts degraded WER</div>
+</div>
+
+<h2>The Numbers</h2>
+<div style="text-align: center;">
+  <div class="metric good">
+    <div class="value">13.56%</div>
+    <div class="label">Whisper baseline WER</div>
+  </div>
+  <div class="metric bad">
+    <div class="value">22.64%</div>
+    <div class="label">v1: General prompt</div>
+  </div>
+  <div class="metric bad">
+    <div class="value">19.08%</div>
+    <div class="label">v2: Minimal intervention</div>
+  </div>
+  <div class="metric neutral">
+    <div class="value">~$0.30</div>
+    <div class="label">Total API cost</div>
+  </div>
+</div>
+
+<h2>Full WER Trajectory: Phase 1 + Phase 2</h2>
+<div class="chart-container">
+  <p style="text-align:center; font-weight:600; margin-bottom:1em;">WER across all experiments — H6 and H7 both regressed</p>
+  <div class="bar-chart">
+    <div class="bar-group">
+      <div class="bar" style="height: 280px; background: linear-gradient(#dc3545, #c0392b);">
+        <div class="bar-value" style="color:#c0392b;">256.1%</div>
+      </div>
+      <div class="bar-label">Whisper raw<br>(H1)</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height: 80px; background: linear-gradient(#f39c12, #e67e22);">
+        <div class="bar-value" style="color:#856404;">74.3%</div>
+      </div>
+      <div class="bar-label">LoRA 2K<br>(H2)</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height: 77px; background: linear-gradient(#27ae60, #1e8449);">
+        <div class="bar-value" style="color:#155724;">70.9%</div>
+      </div>
+      <div class="bar-label">+EWC<br>(H3)</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height: 15px; background: linear-gradient(#00b894, #00a381);">
+        <div class="bar-value" style="color:#0b5d1e; font-size:1em;">13.5%</div>
+      </div>
+      <div class="bar-label"><strong>Community<br>(H5)</strong></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height: 21px; background: linear-gradient(#e74c3c, #c0392b);">
+        <div class="bar-value" style="color:#c0392b;">18.85%</div>
+      </div>
+      <div class="bar-label" style="color:#c0392b;">+LoRA<br>(H6)</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height: 25px; background: linear-gradient(#e74c3c, #c0392b);">
+        <div class="bar-value" style="color:#c0392b;">22.64%</div>
+      </div>
+      <div class="bar-label" style="color:#c0392b;">+LLM v1<br>(H7)</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar" style="height: 21px; background: linear-gradient(#e67e22, #d35400);">
+        <div class="bar-value" style="color:#c0392b;">19.08%</div>
+      </div>
+      <div class="bar-label" style="color:#c0392b;">+LLM v2<br>(H7b)</div>
+    </div>
+  </div>
+  <p style="text-align:center; margin-top:1.5em; color:#666; font-size:0.85em;">Every attempt to improve the 13.5% community model has made it worse.</p>
+</div>
+
+<h2>What Went Wrong: The Over-Correction Problem</h2>
+<div class="card">
+<p>The fundamental issue: <strong>LLMs cannot distinguish ASR errors from legitimate orthographic variation in Sinhala.</strong></p>
+
+<table>
+<tr><th>Error Type</th><th>Example</th><th>What Happened</th></tr>
+<tr class="highlight-bad">
+  <td>Over-normalization</td>
+  <td><span class="sinhala">සිරිලකට → සිරිලංකාවට</span></td>
+  <td>Formalized colloquial form. Reference has the colloquial form.</td>
+</tr>
+<tr class="highlight-bad">
+  <td>Spelling "correction"</td>
+  <td><span class="sinhala">දුෂණය → දූෂණය</span></td>
+  <td>Both spellings valid. LLM picked the "standard" one, but ref has the other.</td>
+</tr>
+<tr class="highlight-bad">
+  <td>Word splitting</td>
+  <td><span class="sinhala">සැදැහැවතුන් → සැදැහැව තුන්</span></td>
+  <td>Broke a compound word into two separate words.</td>
+</tr>
+<tr class="highlight-bad">
+  <td>English translation (v1)</td>
+  <td>"sinhala hindu new year" → <span class="sinhala">සිංහල හින්දු අලුත් අවුරුද්ද</span></td>
+  <td>Translated English to Sinhala. Reference is English!</td>
+</tr>
+<tr class="highlight-good">
+  <td>Real ASR fix (worked)</td>
+  <td><span class="sinhala">නංශාව → ලංකාව</span></td>
+  <td>Correct: <span class="sinhala">නංශාව</span> is not a valid Sinhala word.</td>
+</tr>
+<tr class="highlight-good">
+  <td>Word boundary fix (worked)</td>
+  <td><span class="sinhala">ජාතිකොඩිය → ජාතික කොඩිය</span></td>
+  <td>Correct: split incorrectly merged words.</td>
+</tr>
+</table>
+</div>
+
+<div class="insight">
+<strong>The Deep Insight:</strong> The 11 samples that DID improve were cases where the ASR produced a <em>non-word</em> — something that doesn't exist in Sinhala. The LLM can easily identify and fix these. But the remaining errors are in the <strong>"ambiguous zone"</strong> where both the ASR output and the reference are linguistically valid but different. The LLM can't tell which is "correct" without hearing the audio.
+</div>
+
+<h2>v1 vs v2 Comparison</h2>
+<div class="card">
+<table>
+<tr><th>Metric</th><th>v1 (General)</th><th>v2 (Minimal)</th><th>Winner</th></tr>
+<tr><td>WER after</td><td>22.64%</td><td>19.08%</td><td>v2</td></tr>
+<tr><td>Samples changed</td><td>93/200</td><td>80/200</td><td>v2 (less aggressive)</td></tr>
+<tr><td>Samples improved</td><td>9</td><td>11</td><td>v2</td></tr>
+<tr><td>Samples degraded</td><td>65</td><td>50</td><td>v2</td></tr>
+<tr><td>Already correct (untouched)</td><td>85</td><td>91</td><td>v2</td></tr>
+<tr><td>Degraded:Improved ratio</td><td>7.2:1</td><td>4.5:1</td><td>v2 (but still bad)</td></tr>
+</table>
+<p>v2's stricter prompt helped — it changed fewer samples and left more correct ones alone. But it still degraded 4.5x more samples than it improved.</p>
+</div>
+
+<h2>Per-Sample Breakdown</h2>
+<div class="chart-container">
+  <div style="display: flex; gap: 4px; height: 30px; border-radius: 6px; overflow: hidden;">
+    <div style="flex: 91; background: #28a745; display:flex; align-items:center; justify-content:center; color:white; font-size:0.8em; font-weight:600;">91 correct</div>
+    <div style="flex: 48; background: #6c757d; display:flex; align-items:center; justify-content:center; color:white; font-size:0.8em; font-weight:600;">48 unchanged</div>
+    <div style="flex: 11; background: #17a2b8; display:flex; align-items:center; justify-content:center; color:white; font-size:0.8em; font-weight:600;">11</div>
+    <div style="flex: 50; background: #dc3545; display:flex; align-items:center; justify-content:center; color:white; font-size:0.8em; font-weight:600;">50 degraded</div>
+  </div>
+  <div style="display: flex; gap: 4px; margin-top: 4px; font-size: 0.75em; color: #666;">
+    <div style="flex: 91; text-align: center;">Already correct<br>(LLM left alone)</div>
+    <div style="flex: 48; text-align: center;">Wrong but<br>LLM didn't help</div>
+    <div style="flex: 11; text-align: center;">Improved</div>
+    <div style="flex: 50; text-align: center;">Made worse<br>by LLM</div>
+  </div>
+</div>
+
+<h2>What This Means for the Project</h2>
+<div class="card">
+<ol>
+  <li><strong>The community model at 13.5% WER is a hard floor for post-processing approaches.</strong> Both LoRA fine-tuning (H6) and LLM correction (H7) made it worse. The remaining errors are not "fixable" without acoustic information.</li>
+  <li><strong>Three consecutive negative results (H6, H7v1, H7v2) all point to the same conclusion:</strong> improving a 13.5% WER model from the text side alone is extremely difficult. The errors are in the ambiguous zone.</li>
+  <li><strong>The LLM DID help for non-word ASR errors.</strong> A confidence-gated approach — only send samples where Whisper's confidence is low — might work. But this requires access to Whisper's internal confidence scores.</li>
+  <li><strong>For the AVA system, 13.5% WER may be good enough.</strong> Human speech recognition error rates are typically 4-5% for clear speech. A 13.5% rate means ~1 in 7 words is wrong — annoying but functional. The correction loop (H3) can handle specific important words.</li>
+</ol>
+</div>
+
+<div class="warning-box">
+  <strong>Pattern emerging:</strong> Every attempt to improve beyond 13.5% WER has backfired. This strongly suggests the community model is well-optimized for this data distribution, and the remaining errors require fundamentally different approaches (larger models, matched training data, or acoustic-aware correction).
+</div>
+
+<h2>Revised Trajectory</h2>
+<div class="card">
+<table>
+  <tr><th>Step</th><th>What</th><th>WER</th><th>Status</th></tr>
+  <tr><td>H1-H4</td><td>Phase 1: Train from scratch</td><td>256% -> 70.9%</td><td style="color:green;">Done</td></tr>
+  <tr><td>H5</td><td>Pre-trained community model</td><td>13.5%</td><td style="color:green;">Done</td></tr>
+  <tr><td>H6</td><td>LoRA fine-tune community model</td><td style="color:#c0392b;">18.85% (worse)</td><td style="color:#c0392b;">Refuted</td></tr>
+  <tr><td>H7v1</td><td>LLM correction (general prompt)</td><td style="color:#c0392b;">22.64% (worse)</td><td style="color:#c0392b;">Refuted</td></tr>
+  <tr><td>H7v2</td><td>LLM correction (minimal prompt)</td><td style="color:#c0392b;">19.08% (worse)</td><td style="color:#c0392b;">Refuted</td></tr>
+  <tr><td>H7c</td><td>Confidence-gated LLM correction?</td><td>&lt;13%?</td><td>Exploring</td></tr>
+</table>
+</div>
+
+<footer>
+  <p>Generated by autoresearch agent | Sinhala Voice Prototype Phase 2 | 2026-03-22</p>
+  <p>Hardware: NVIDIA Quadro P620 (4GB VRAM), Intel Core 10th Gen, 32GB RAM, Windows 10</p>
+  <p>API: Claude Sonnet (claude-sonnet-4-20250514) via Anthropic API</p>
+</footer>
+
+</body>
+</html>

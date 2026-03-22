@@ -1,0 +1,60 @@
+project: sinhala-voice-prototype
+phase: 2
+title: "Pre-trained Speech Representations for Sinhala ASR"
+question: >
+  Can pre-trained multilingual speech representations (MMS) dramatically
+  outperform training-from-scratch (Whisper+LoRA) for Sinhala ASR on
+  consumer hardware, following the biological principle that no learner
+  starts from zero?
+
+status: active
+started: "2026-03-22"
+builds_on: "research-state.yaml (Phase 1 — H1-H4 completed)"
+
+baselines_from_phase1:
+  whisper_raw: 256.1  # WER %
+  whisper_lora_2k: 74.3
+  whisper_lora_ewc: 70.9
+
+hypotheses:
+  H5:
+    statement: "A pre-trained Sinhala speech model achieves lower WER than our Whisper-LoRA (74.3%) with ZERO additional training"
+    status: confirmed
+    result: "Lingalingeswaran/whisper-small-sinhala_v3: WER 13.6%, CER 3.4%. MMS-1b-all has NO Sinhala support. Tamil cross-lingual MMS: WER 103.2% (outputs Tamil script)."
+    prediction: "WER < 60%"
+    actual: "WER 13.6% — 5.5x better than our LoRA fine-tune, prediction massively exceeded"
+    priority: 1
+    next: false
+  H6:
+    statement: "LoRA fine-tuning the community Whisper-Sinhala on our OpenSLR 52 data further reduces WER below 10%"
+    status: refuted
+    result: "WER INCREASED from 13.5% to 18.85% (+5.35%). CER 3.53% to 4.88%. LoRA degraded the already-good model. Peak GPU 4324 MB exceeded 4GB budget — possible VRAM thrashing. Training time: 168.6 min."
+    prediction: "WER < 10%"
+    actual: "WER 18.85% — LoRA DEGRADED the model, opposite of prediction"
+    priority: 2
+    next: false
+  H7:
+    statement: "LLM-based error correction via Claude API reduces WER below community model baseline"
+    status: refuted
+    result: "v1 (general prompt): WER 13.56% → 22.64% (+9.08%). v2 (minimal intervention): WER 13.56% → 19.08% (+5.52%). Both versions DEGRADED the output. LLM over-corrects: normalizes colloquial Sinhala, can't distinguish ASR errors from orthographic variation."
+    prediction: "WER < 12%"
+    actual: "WER 19.08% (best v2) — LLM DEGRADED output in both attempts"
+    priority: 3
+    next: false
+  H7c:
+    statement: "LLM non-word detection + targeted correction improves WER"
+    status: refuted
+    result: "WER 13.56% → 20.00% (+6.44%). 52 samples changed, 5 improved, 34 degraded. More conservative than v1/v2 but still degraded. LLM flags valid rare Sinhala as non-words."
+    prediction: "WER < 13%"
+    actual: "WER 20.00% — still degraded, third consecutive LLM failure"
+    priority: 4
+    next: false
+  H8:
+    statement: "Teacher distillation from Whisper-large-v3 soft labels further improves the MMS adapter"
+    status: planned
+    prediction: "Additional 10-15% relative WER improvement"
+    priority: 5
+    next: false
+
+experiments_run: 6
+last_updated: "2026-03-22T23:00:00"

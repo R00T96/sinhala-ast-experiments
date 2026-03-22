@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>H6 Result: LoRA Degraded the Community Model</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; max-width: 960px; margin: 2em auto; padding: 0 1.5em; color: #1a1a2e; background: #f8f9fa; }
+  h1 { color: #16213e; border-bottom: 3px solid #c0392b; padding-bottom: 0.3em; font-size: 1.8em; }
+  h2 { color: #0f3460; margin-top: 2em; border-left: 4px solid #533483; padding-left: 0.5em; }
+  .card { background: white; border-radius: 8px; padding: 1.5em; margin: 1em 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .verdict { text-align: center; padding: 1.5em; border-radius: 8px; margin: 1em 0; }
+  .verdict-no { background: #ffe6e6; border: 2px solid #c0392b; }
+  .metric { display: inline-block; text-align: center; padding: 1em 1.5em; margin: 0.5em; border-radius: 8px; }
+  .metric .value { font-size: 2em; font-weight: bold; }
+  .metric .label { font-size: 0.8em; color: #666; margin-top: 0.3em; }
+  .bad { background: #ffe6e6; color: #c0392b; }
+  .good { background: #d4edda; color: #155724; }
+  .great { background: #c3e6cb; color: #0b5d1e; }
+  .warning { background: #fff3cd; color: #856404; }
+  .info { background: #d1ecf1; color: #0c5460; }
+  table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+  th, td { padding: 0.7em 1em; text-align: left; border-bottom: 1px solid #dee2e6; }
+  th { background: #e9ecef; font-weight: 600; }
+  tr:hover { background: #f1f3f5; }
+  .highlight-bad { background: #ffe6e6; font-weight: bold; }
+  .highlight-good { background: #d4edda; font-weight: bold; }
+  .insight { background: #e8f4fd; border-left: 4px solid #2196F3; padding: 1em 1.5em; margin: 1em 0; border-radius: 0 8px 8px 0; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 1em 1.5em; margin: 1em 0; border-radius: 0 8px 8px 0; }
+  .chart-container { background: white; border-radius: 8px; padding: 2em; margin: 1.5em 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .bar-chart { display: flex; align-items: flex-end; height: 350px; gap: 20px; padding: 0 10px; border-bottom: 2px solid #333; border-left: 2px solid #333; position: relative; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .bar { width: 70px; border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+  .bar-value { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 0.85em; font-weight: 700; white-space: nowrap; }
+  .bar-label { font-size: 0.75em; text-align: center; margin-top: 8px; color: #555; max-width: 110px; }
+  .arrow { font-size: 1.5em; flex: 0; align-self: center; }
+  .arrow-red { color: #c0392b; }
+  footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid #dee2e6; color: #666; font-size: 0.85em; }
+</style>
+</head>
+<body>
+
+<h1>H6: LoRA Degraded the Community Model</h1>
+<p><strong>Date:</strong> 2026-03-22 | <strong>Phase 2, Experiment 2</strong> | Negative result — important learning</p>
+
+<div class="verdict verdict-no">
+  <div style="font-size: 1em; max-width: 700px; margin: 0 auto 0.5em;">Does LoRA fine-tuning on OpenSLR 52 improve the community Whisper-Sinhala model?</div>
+  <div style="font-size: 2em; font-weight: bold; color: #c0392b;">NO — WER increased from 13.5% to 18.85%</div>
+</div>
+
+<h2>The Key Numbers</h2>
+<div style="text-align: center;">
+  <div class="metric bad">
+    <div class="value">18.85%</div>
+    <div class="label">Post-LoRA WER (worse)</div>
+  </div>
+  <div class="metric good">
+    <div class="value">13.5%</div>
+    <div class="label">Pre-LoRA WER (better)</div>
+  </div>
+  <div class="metric bad">
+    <div class="value">+5.35%</div>
+    <div class="label">WER degradation</div>
+  </div>
+  <div class="metric bad">
+    <div class="value">4324 MB</div>
+    <div class="label">Peak GPU (4GB card!)</div>
+  </div>
+</div>
+
+<h2>Full WER Trajectory: Phase 1 + Phase 2</h2>
+<div class="chart-container">
+  <p style="text-align:center; font-weight:600; margin-bottom:1em;">WER trajectory — H6 reverses progress</p>
+  <div class="bar-chart">
+    <div class="bar-group">
+      <div class="bar" style="height: 320px; background: linear-gradient(#dc3545, #c0392b);">
+        <div class="bar-value" style="color:#c0392b;">256.1%</div>
+      </div>
+      <div class="bar-label">Whisper raw<br>(H1)</div>
+    </div>
+    <div class="arrow">&#8594;</div>
+    <div class="bar-group">
+      <div class="bar" style="height: 93px; background: linear-gradient(#f39c12, #e67e22);">
+        <div class="bar-value" style="color:#856404;">74.3%</div>
+      </div>
+      <div class="bar-label">LoRA 2K<br>(H2)</div>
+    </div>
+    <div class="arrow">&#8594;</div>
+    <div class="bar-group">
+      <div class="bar" style="height: 89px; background: linear-gradient(#27ae60, #1e8449);">
+        <div class="bar-value" style="color:#155724;">70.9%</div>
+      </div>
+      <div class="bar-label">+EWC<br>(H3)</div>
+    </div>
+    <div class="arrow">&#8594;</div>
+    <div class="bar-group">
+      <div class="bar" style="height: 17px; background: linear-gradient(#00b894, #00a381);">
+        <div class="bar-value" style="color:#0b5d1e; font-size:1em;">13.5%</div>
+      </div>
+      <div class="bar-label"><strong>Community<br>(H5)</strong></div>
+    </div>
+    <div class="arrow arrow-red">&#8594;</div>
+    <div class="bar-group">
+      <div class="bar" style="height: 24px; background: linear-gradient(#e74c3c, #c0392b);">
+        <div class="bar-value" style="color:#c0392b; font-size:1em;">18.85%</div>
+      </div>
+      <div class="bar-label" style="color:#c0392b;"><strong>+LoRA<br>(H6) WORSE</strong></div>
+    </div>
+  </div>
+  <p style="text-align:center; margin-top:1.5em; color:#666; font-size:0.85em;">H6 broke the monotonic improvement trend — first regression in the project.</p>
+</div>
+
+<h2>Why Did LoRA Hurt the Model?</h2>
+<div class="card">
+<table>
+  <tr><th>Factor</th><th>Evidence</th><th>Severity</th></tr>
+  <tr class="highlight-bad">
+    <td><strong>VRAM overflow</strong></td>
+    <td>Peak 4324 MB on 4GB card — GPU was thrashing</td>
+    <td style="color:#c0392b;">Critical</td>
+  </tr>
+  <tr>
+    <td><strong>Learning rate too high</strong></td>
+    <td>1e-4 worked for from-scratch (256% WER) but may be too aggressive near optimum (13.5%)</td>
+    <td style="color:#e67e22;">Likely</td>
+  </tr>
+  <tr>
+    <td><strong>Domain mismatch</strong></td>
+    <td>Community model trained on Common Voice; our data is OpenSLR 52 (different speakers/conditions)</td>
+    <td style="color:#f39c12;">Possible</td>
+  </tr>
+  <tr>
+    <td><strong>Overfitting</strong></td>
+    <td>3 epochs on 2000 samples — model may have memorized training patterns that don't generalize</td>
+    <td style="color:#f39c12;">Possible</td>
+  </tr>
+</table>
+</div>
+
+<div class="warning-box">
+  <strong>The VRAM Problem:</strong> The P620 has 4096 MB VRAM, but training peaked at 4324 MB. This means PyTorch was spilling tensors to system RAM via CUDA unified memory — orders of magnitude slower than VRAM access. Training gradients computed under memory pressure are unreliable. This alone could explain the degradation.
+</div>
+
+<div class="insight">
+  <strong>The Deeper Insight:</strong> In Phase 1, LoRA succeeded spectacularly because the baseline was catastrophically bad (256% WER). <em>Any</em> learning was improvement. But here we're starting from 13.5% WER — near the model's optimum for this data distribution. Fine-tuning near an optimum is a fundamentally different optimization problem: small perturbations can push you off the hill instead of up it. This is analogous to why surgeons need more precision than first responders.
+</div>
+
+<h2>Comparison: Phase 1 LoRA vs Phase 2 LoRA</h2>
+<div class="card">
+<table>
+  <tr><th>Aspect</th><th>Phase 1 (H2)</th><th>Phase 2 (H6)</th></tr>
+  <tr>
+    <td>Starting WER</td>
+    <td>256.1% (garbage)</td>
+    <td>13.5% (near-perfect)</td>
+  </tr>
+  <tr>
+    <td>Result</td>
+    <td class="highlight-good">74.3% (181.8% improvement)</td>
+    <td class="highlight-bad">18.85% (5.35% degradation)</td>
+  </tr>
+  <tr>
+    <td>Learning rate</td>
+    <td>3e-4 (aggressive, appropriate)</td>
+    <td>1e-4 (still too high?)</td>
+  </tr>
+  <tr>
+    <td>Peak GPU</td>
+    <td>1006 MB (25% of 4GB)</td>
+    <td>4324 MB (105% of 4GB!)</td>
+  </tr>
+  <tr>
+    <td>Regime</td>
+    <td>Climbing from zero — any signal helps</td>
+    <td>Near optimum — perturbations hurt</td>
+  </tr>
+</table>
+</div>
+
+<h2>What This Means for the Project</h2>
+<div class="card">
+<ol>
+  <li><strong>The community model at 13.5% WER is already very good.</strong> Improving it with LoRA on 2K samples is not trivial — it requires careful hyperparameter tuning and staying within the VRAM budget.</li>
+  <li><strong>The P620's 4GB VRAM is the binding constraint.</strong> Phase 1 LoRA used only 25% of VRAM. Phase 2 LoRA exceeded it. The community model may have a different memory footprint or the LoRA overhead scales differently.</li>
+  <li><strong>Negative results are progress.</strong> H6 tells us that naive LoRA fine-tuning won't work here. We now know the constraints.</li>
+  <li><strong>Next direction: H7 (n-gram LM decoding).</strong> This approach uses ZERO GPU training — it just adds a language model to the decoding step. No risk of degradation, no VRAM concerns.</li>
+</ol>
+</div>
+
+<h2>Revised Trajectory</h2>
+<div class="card">
+<table>
+  <tr><th>Step</th><th>What</th><th>WER</th><th>Status</th></tr>
+  <tr><td>H1-H4</td><td>Phase 1: Train from scratch</td><td>256% → 70.9%</td><td style="color:green;">Done</td></tr>
+  <tr><td>H5</td><td>Pre-trained community model</td><td>13.5%</td><td style="color:green;">Done</td></tr>
+  <tr><td>H6</td><td>LoRA fine-tune community model</td><td style="color:#c0392b;">18.85% (worse)</td><td style="color:#c0392b;">Refuted</td></tr>
+  <tr><td>H7</td><td>N-gram LM decoding (zero training cost)</td><td>&lt;12%?</td><td><strong>Next</strong></td></tr>
+  <tr><td>H6b</td><td>Retry LoRA with lower lr, smaller batch, 1 epoch</td><td>&lt;13%?</td><td>If H7 succeeds</td></tr>
+</table>
+</div>
+
+<footer>
+  <p>Generated by autoresearch agent | Sinhala Voice Prototype Phase 2 | 2026-03-22</p>
+  <p>Hardware: NVIDIA Quadro P620 (4GB VRAM), Intel Core 10th Gen, 32GB RAM, Windows 10</p>
+</footer>
+
+</body>
+</html>

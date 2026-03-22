@@ -1,0 +1,34 @@
+{
+  "hypothesis": "H6",
+  "model": "Lingalingeswaran/whisper-small-sinhala_v3",
+  "lora_config": {
+    "r": 16,
+    "alpha": 32,
+    "targets": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "train_samples": 2000,
+  "epochs": 3,
+  "learning_rate": 0.0001,
+  "pre_lora": {
+    "wer": 13.5,
+    "cer": 3.53,
+    "samples": 50,
+    "avg_time": 1.829
+  },
+  "post_lora": {
+    "wer": 18.85,
+    "cer": 4.88,
+    "samples": 200,
+    "avg_time": 2.291
+  },
+  "training_time_min": 168.6,
+  "peak_gpu_mb": 4324,
+  "baselines": {
+    "whisper_raw": 256.1,
+    "whisper_lora_2k": 74.3,
+    "community_zero_shot": 13.6
+  }
+}

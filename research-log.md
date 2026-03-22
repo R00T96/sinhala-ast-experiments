@@ -118,3 +118,61 @@
 - Total improvement: 185.2% absolute WER, 72.3% relative
 - Generated final progress report: `to_human/progress_report_002_final.html`
 - **ALL HYPOTHESES TESTED. Research prototype complete.**
+
+## 2026-03-22 — Phase 2: Pre-trained Speech Representations
+
+### Literature Survey and Subagent Research
+- Deployed 4 parallel research agents to explore: pre-trained speech representations, available Sinhala models, child language acquisition analogies, novel hybrid approaches
+- Key biological insight: babies don't learn from scratch — they have a brain pre-trained over millions of years. Pre-trained speech models are the ML equivalent.
+- **DEC-SI-012:** Pivot from training-from-scratch to using pre-trained representations
+
+### H5: Pre-trained Model Evaluation
+- **MMS-1b-all (`facebook/mms-1b-all`):** Does NOT support Sinhala (`sin` not in 1,162 language list). Major finding — contradicts multiple online sources.
+- **MMS Tamil cross-lingual:** Loaded Tamil adapter, ran on Sinhala audio. WER 103.2%, CER 93.5%. Outputs Tamil script (phonetically mapped but wrong script). Proves phonetic transfer works across Brahmic languages but script-level output is wrong.
+- **Community Whisper-Sinhala (`Lingalingeswaran/whisper-small-sinhala_v3`):** WER **13.6%**, CER **3.4%**. Near-perfect transcription on most samples. GPU: 1055 MB peak. Speed: 1.74s/sample.
+- **Comparison:** Community model is 5.5x better than our Phase 1 LoRA (74.3% WER) using the SAME base architecture (whisper-small, 244M params), same GPU memory footprint.
+- **Key insight:** The difference is training data and training approach. The community model was trained on Common Voice Sinhala (~11K samples) with proper hyperparameters and full fine-tuning, vs our 2K samples with LoRA.
+- **H5 CONFIRMED — pre-trained representations dramatically outperform training from scratch**
+
+### H6: LoRA Fine-tune Community Model (15:00 → 18:13)
+- LoRA config: r=16, alpha=32, lr=1e-4, 3 epochs, 2000 OpenSLR 52 samples
+- Pre-training eval (50 samples): WER 13.5%, CER 3.53%
+- Training: 750 steps, 168.6 min (2.8 hours), ~12.8s/step
+- **RESULT: H6 REFUTED — WER 13.5% → 18.85% (+5.35% degradation)**
+- CER: 3.53% → 4.88%
+- **Peak GPU: 4324 MB — EXCEEDED 4GB VRAM budget**
+- The P620 was thrashing VRAM during training, likely corrupting gradients
+- **Key lesson:** Fine-tuning an already-good model (13.5% WER) requires far more care than fine-tuning from scratch (256% WER). The operating regime is fundamentally different — we're perturbing near an optimum, not climbing from nothing.
+- **Decision:** Pivot to H7 (n-gram LM decoding) — zero GPU training cost, can improve WER without risking degradation
+
+### H7: LLM-based ASR Error Correction (20:04 → 20:55)
+- Pivoted from n-gram LM to LLM error correction via Claude API — zero GPU cost, leverages existing API access
+- Phase 1: Ran community Whisper-Sinhala on 200 eval samples (1.73s/sample avg, 1055 MB GPU)
+- Phase 2: Sent all 200 predictions through Claude Sonnet API for error correction
+- **RESULT v1: H7 REFUTED — WER 13.56% → 22.64% (+9.08% degradation)**
+- CER: 3.40% → 7.59%
+- Per-sample: 9 improved, 65 degraded, 85 already correct, 41 unchanged wrong
+- **Root cause: LLM over-corrected.** Instead of fixing ASR errors, it:
+  - Expanded abbreviations (සහෝ → සහෝදරයා)
+  - Formalized colloquial Sinhala (සිරිලකට → සිරිලංකාවට)
+  - Translated English to Sinhala ("sinhala hindu new year" → සිංහල හින්දු අලුත් අවුරුද්ද)
+  - Rewrote words entirely (සුරු → සුන්දර instead of සුළු)
+- **Key insight:** The LLM can't distinguish ASR errors from colloquial/informal speech. It normalizes everything to formal written Sinhala.
+- API cost: ~51,699 tokens (~$0.15), 11.71s/call avg
+- **Decision:** Retry as H7b with minimal-intervention prompt — strict rules against rewriting, only character-level fixes
+- **H7b RESULT: ALSO REFUTED — WER 13.56% → 19.08% (+5.52%)**
+- Better than v1 (22.64%) but still degraded
+- v2 changed 80/200 samples (vs 93 in v1), degraded 50 (vs 65)
+- 11 samples genuinely improved: character fixes like නංශාව→ලංකාව, word boundary fixes like ජාතිකොඩිය→ජාතික කොඩිය
+- **Fundamental insight:** LLMs cannot distinguish ASR errors from orthographic variation in Sinhala. The remaining 13.5% WER errors are mostly in the ambiguous zone where both ASR and reference are linguistically valid.
+- The community model at 13.5% may be near the ceiling for this eval approach
+
+### H7c: Non-Word Detection Strategy (22:10 → 23:00)
+- Two-pass approach: ask LLM to identify non-Sinhala-words first, then only fix those
+- **RESULT: ALSO REFUTED — WER 13.56% → 20.00% (+6.44%)**
+- More conservative: 52/200 changed (vs 80 in v2), 34 degraded (vs 50 in v2)
+- Only 5 improved (lost some good fixes that v2 caught)
+- CER went to 8.89% — worse than v2, word-level replacements introduced character errors
+- **Conclusion: LLM post-processing is fundamentally unable to improve a 13.5% WER Sinhala ASR system.**
+  Three versions tested, all degraded. The remaining errors are in the ambiguous zone.
+- Loss landscape + LoRA research saved to literature/loss_landscape_lora_survey.md

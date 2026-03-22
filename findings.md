@@ -127,6 +127,96 @@ The prototype proves that Whisper-small + LoRA + EWC can:
 
 The path to production: scale to full OpenSLR 52 (155K samples), integrate as AVA skill module, and run the live correction loop via Telegram.
 
+## Phase 2: Pre-trained Speech Representations
+
+### H5 Result: Pre-trained Model Evaluation (CONFIRMED)
+
+**Community Whisper-Sinhala (`Lingalingeswaran/whisper-small-sinhala_v3`): WER 13.6%, CER 3.4%** — 5.5x better than our Phase 1 LoRA (74.3%), with ZERO additional training.
+
+Key findings:
+1. **MMS-1b-all does NOT support Sinhala** — despite 1,162 languages, `sin` is missing
+2. **Tamil cross-lingual MMS:** WER 103.2%. Outputs Tamil script phonetically mapped from Sinhala audio. Proves phonetic transfer across Brahmic languages works, but wrong output script.
+3. **Community model uses same GPU footprint** — 1055 MB peak, same as our Phase 1 model. Leaves 3GB headroom for LoRA/EWC.
+4. **The biological principle holds:** Don't learn from scratch. Use a model that already "grew up hearing" Sinhala.
+
+| Model | WER | CER | GPU | Training needed |
+|-------|-----|-----|-----|-----------------|
+| Whisper-small raw | 256.1% | 375.9% | 968 MB | None (garbage) |
+| Our LoRA 2K (Phase 1) | 74.3% | 25.0% | 1006 MB | 9.2 hours |
+| Our LoRA+EWC (Phase 1) | 70.9% | 25.6% | 1006 MB | 9.2h + corrections |
+| **Community Whisper-Sinhala** | **13.6%** | **3.4%** | **1055 MB** | **None (pre-trained)** |
+| MMS Tamil cross-lingual | 103.2% | 93.5% | 4005 MB | None (wrong script) |
+
+**Implication for H6:** Starting from 13.6% WER, even modest LoRA fine-tuning on our OpenSLR 52 data should push below 10%. The EWC correction loop from Phase 1 applies directly on top.
+
+## H6 Result: LoRA Fine-tune Community Model (REFUTED)
+
+**WER: 13.5% → 18.85% (+5.35%) — LoRA DEGRADED the already-good model.**
+
+| Metric | Pre-LoRA (50 samples) | Post-LoRA (200 samples) |
+|--------|----------------------|------------------------|
+| WER | 13.5% | 18.85% |
+| CER | 3.53% | 4.88% |
+| Avg time | 1.83s | 2.29s |
+
+Config: LoRA r=16, alpha=32, lr=1e-4, 3 epochs, 2000 OpenSLR 52 samples. Training time: 168.6 min.
+
+**Critical finding: Peak GPU memory was 4324 MB — exceeding the 4GB VRAM on the P620.** This means the training was running with VRAM spilling to system memory (thrashing), which likely corrupted the training dynamics.
+
+**Why did LoRA hurt the model?** Several possible factors:
+1. **VRAM overflow** — 4324 MB peak on a 4GB card means the GPU was thrashing. Training gradients may have been corrupted by memory pressure.
+2. **Domain mismatch** — The community model was trained on Common Voice Sinhala (~11K samples, read speech). Our OpenSLR 52 data may have different acoustic characteristics (different speakers, recording conditions, noise profiles).
+3. **Learning rate too high** — 1e-4 may be too aggressive for fine-tuning an already-converged model. The model was already at 13.5% WER; small perturbations can push it off the optimum.
+4. **Overfitting** — 3 epochs on 2000 samples may have overfit to training data patterns that don't generalize to the eval set.
+
+**Key insight:** When the base model is already good (13.5% WER), LoRA fine-tuning requires much more care than when starting from scratch (256% WER). The Phase 1 LoRA succeeded because the baseline was so bad that any learning was an improvement. Here, we're trying to improve a model that's already near-optimal for this data distribution.
+
+**Next steps:** Before concluding LoRA can't help, should try: (1) lower lr (1e-5), (2) 1 epoch only, (3) batch_size=2 to reduce VRAM below 4GB. Or pivot to H7 (n-gram LM decoding) which is zero-training-cost.
+
+## H7 Result: LLM-based Error Correction (REFUTED — both versions)
+
+**Sending Whisper output through Claude API for error correction DEGRADED WER in both attempts.**
+
+| Version | Prompt Strategy | WER Before | WER After | Delta | Degraded Samples |
+|---------|----------------|------------|-----------|-------|-----------------|
+| v1 | General correction | 13.56% | 22.64% | +9.08% | 65/200 |
+| v2 | Minimal intervention | 13.56% | 19.08% | +5.52% | 50/200 |
+
+API cost: ~52K tokens v1 + ~52K tokens v2 (~$0.30 total). Model: claude-sonnet-4-20250514.
+
+**The core problem: LLMs cannot distinguish ASR errors from legitimate orthographic variation in Sinhala.**
+
+When Whisper outputs text, the LLM doesn't know whether a particular spelling is:
+- An ASR error that should be fixed (e.g., `නංශාව` → `ලංකාව` — correct fix)
+- A valid colloquial/informal form that matches the audio (e.g., `සිරිලකට` — should NOT be changed)
+- A correct transcription with non-standard but valid spelling (e.g., `දුෂණය` vs `දූෂණය`)
+
+**Specific failure modes:**
+1. **Over-normalization** — formalizes colloquial Sinhala (`සිරිලකට → සිරිලංකාවට`)
+2. **Spelling "correction" of valid forms** — `දුෂණය → දූෂණය` (both are valid)
+3. **Word splitting/merging** — `සැදැහැවතුන් → සැදැහැව තුන්` (broke the word)
+4. **English translation** — v1 translated `"sinhala hindu new year"` to Sinhala
+5. **Punctuation normalization** — `ස්වභාව යි. → ස්වභාවයයි.` (changed spacing)
+
+**What DID work (11 improved samples in v2):**
+- Character substitution fixes: `නංශාව → ලංකාව`, `රූපවානියට → රූපවාහිනියට`
+- Word boundary fixes: `ජාතිකොඩිය → ජාතික කොඩිය`
+- These are the "easy" cases where the ASR error produces a non-word
+
+**Key insight:** Naive LLM post-processing cannot improve a 13.5% WER ASR system. The remaining errors are mostly in the "ambiguous zone" where both the ASR output and the reference are linguistically valid but different. To improve further, the correction system needs acoustic confidence scores (which Whisper doesn't expose easily) or must be trained specifically on ASR error patterns.
+
+**v3 (non-word detection) also failed:** WER 13.56% → 20.00%. More conservative (52 changes vs 80) but still degraded 34 samples. The LLM flags valid rare/archaic Sinhala as "non-words."
+
+**Definitive conclusion after 3 LLM correction attempts:** LLM post-processing cannot improve a 13.5% WER Sinhala ASR system. The remaining errors are fundamentally in the ambiguous zone where both ASR output and reference are linguistically valid.
+
+| Version | Strategy | Changed | Improved | Degraded | WER After |
+|---------|----------|---------|----------|----------|-----------|
+| v1 | General correction | 93 | 9 | 65 | 22.64% |
+| v2 | Minimal intervention | 80 | 11 | 50 | 19.08% |
+| v3 | Non-word detection | 52 | 5 | 34 | 20.00% |
+
+**Implication:** The 13.5% WER community model is near the ceiling for text-side post-processing. Further improvements require: (1) training data matching the eval distribution, (2) acoustic confidence-gated correction, or (3) a larger base model.
+
 ## Open Questions
 
 1. ~~How much Sinhala data actually exists?~~ **ANSWERED:** 185K labeled utterances (OpenSLR 52) + 12.3GB additional STT data
