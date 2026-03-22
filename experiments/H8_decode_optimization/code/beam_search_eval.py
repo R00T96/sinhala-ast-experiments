@@ -84,7 +84,7 @@ def run_beam_search(samples, num_beams=5):
         total_time += elapsed
 
         hyp = processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
-        ref = sample["text"]
+        ref = sample.get("text", sample.get("sentence", ""))
 
         predictions.append({
             "reference": ref,

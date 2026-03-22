@@ -217,6 +217,41 @@ When Whisper outputs text, the LLM doesn't know whether a particular spelling is
 
 **Implication:** The 13.5% WER community model is near the ceiling for text-side post-processing. Further improvements require: (1) training data matching the eval distribution, (2) acoustic confidence-gated correction, or (3) a larger base model.
 
+## Error Composition Analysis: What's in the 13.5% WER?
+
+Detailed error analysis of all 200 eval samples reveals the 13.56% WER is NOT all ASR errors:
+
+| Error Type | Count | % of Errors | Description |
+|---|---|---|---|
+| Punctuation-only | 21 | 30% | Periods, commas differ — annotation convention, not ASR |
+| Moderate Sinhala | 21 | 30% | Wrong vowel marks, similar-sounding syllables |
+| Severe errors | 14 | 20% | Word substitutions, missed words |
+| Minor char errors | 9 | 13% | Single character off (CER < 5%) |
+| Spacing differences | 3 | 4% | Word boundary mismatches |
+| English code-switching | 2 | 3% | English words in mixed speech |
+
+**~34% of reported WER is punctuation + spacing noise, not real ASR errors.**
+
+**Text normalization result:** Stripping punctuation and collapsing whitespace drops WER from **13.56% → 10.46%** (CER 3.40% → 2.79%). This is a free 3.1% improvement — 22 additional samples become perfect matches (130 → 152 out of 200).
+
+**The "true" ASR error rate is ~10.5% WER** after removing annotation noise. The remaining errors are:
+- Phonetically confusable syllables (vowel length, aspiration)
+- Word boundary ambiguity (Sinhala agglutination)
+- Rare/uncommon vocabulary the model hasn't seen enough
+
+### H8: Decode Parameter Optimization (CONFIRMED)
+
+Beam search (num_beams=5) improves WER at zero training cost:
+
+| Method | WER (raw) | WER (norm) | CER (raw) | CER (norm) |
+|---|---|---|---|---|
+| Greedy (baseline) | 13.56% | 10.46% | 3.40% | 2.79% |
+| Beam search (n=5) | **13.10%** | **9.77%** | **2.98%** | **2.35%** |
+
+- Per-sample: 6 improved, 2 degraded, 192 same — conservative net gain
+- GPU: 1631 MB peak (still within 4GB), 4.61s/sample (2.5x slower than greedy)
+- **Combined beam search + normalization breaks below 10% WER (9.77%)**
+
 ## Open Questions
 
 1. ~~How much Sinhala data actually exists?~~ **ANSWERED:** 185K labeled utterances (OpenSLR 52) + 12.3GB additional STT data

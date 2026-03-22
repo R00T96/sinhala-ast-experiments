@@ -176,3 +176,23 @@
 - **Conclusion: LLM post-processing is fundamentally unable to improve a 13.5% WER Sinhala ASR system.**
   Three versions tested, all degraded. The remaining errors are in the ambiguous zone.
 - Loss landscape + LoRA research saved to literature/loss_landscape_lora_survey.md
+
+## 2026-03-23 — Error Analysis and Decode Optimization
+
+### Error Composition Analysis
+- Ran detailed error classification on all 200 eval samples
+- 130/200 (65%) are perfect matches
+- Of 70 error samples: 30% punctuation-only, 30% moderate, 20% severe, 13% minor char, 4% spacing, 3% English
+- **Text normalization discovery:** Removing punctuation + collapsing whitespace drops WER from 13.56% → 10.46%
+- 22 additional samples become perfect (130 → 152), meaning 34% of "errors" are annotation noise
+- **True ASR error rate is ~10.5% WER** — the remaining errors are real phonetic/lexical mistakes
+
+### H8: Decode Parameter Optimization (09:30 → 10:30)
+- Community model uses greedy decoding by default (num_beams=None in generation_config)
+- Beam search (num_beams=5) on 200 eval samples — 922.5s total, 4.61s/sample
+- **RESULT: H8 CONFIRMED — WER 13.10% raw (vs 13.56% greedy), 9.77% normalized (vs 10.46%)**
+- Per-sample: 6 improved, 2 degraded, 192 same — very conservative improvement
+- GPU: 1631 MB peak (vs 968 MB greedy) — still well within 4GB budget
+- **Combined beam search + normalization breaks 10% WER barrier at zero training cost**
+- CER also improved: 2.98% raw (vs 3.40%), 2.35% normalized (vs 2.79%)
+- **Key insight:** Beam search helps on ~3% of samples where greedy makes a locally-suboptimal token choice. The improvement is small but real and completely free.

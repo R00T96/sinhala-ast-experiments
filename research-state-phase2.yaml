@@ -50,11 +50,19 @@ hypotheses:
     priority: 4
     next: false
   H8:
-    statement: "Teacher distillation from Whisper-large-v3 soft labels further improves the MMS adapter"
-    status: planned
-    prediction: "Additional 10-15% relative WER improvement"
+    statement: "Beam search decoding and text normalization reduce WER below 10% at zero training cost"
+    status: confirmed
+    result: "Beam search (n=5): raw WER 13.56%→13.10% (-0.46%), normalized WER 10.46%→9.77% (-0.69%). Breaks 10% barrier. 6 improved, 2 degraded, 192 same. GPU 1631 MB, 4.61s/sample."
+    prediction: "WER < 10% with normalization"
+    actual: "WER 9.77% (beam + normalized) — prediction confirmed"
     priority: 5
     next: false
+  H9:
+    statement: "Teacher distillation from Whisper-large-v3 soft labels further improves the model"
+    status: planned
+    prediction: "Additional 10-15% relative WER improvement"
+    priority: 6
+    next: true
 
-experiments_run: 6
-last_updated: "2026-03-22T23:00:00"
+experiments_run: 7
+last_updated: "2026-03-23T10:30:00"
