@@ -307,6 +307,23 @@ No simple heuristic beats greedy — all degrade WER:
 - Improvement is modest (+0.23% raw, +0.35% norm) but it's the ONLY non-degrading selector
 - Still far from oracle (10.11% vs 6.55% norm) — room for improvement with combined approaches
 
+### H10b: Combined Beam + Sampling + Model Rescoring (REFUTED)
+
+Adding sampling candidates to beam search pool and rescoring with model log-probs does NOT beat beam search alone:
+
+| Strategy | WER (raw) | WER (norm) | CER |
+|---|---|---|---|
+| Greedy | 13.56% | 10.46% | 3.40% |
+| **Beam (n=5)** | **13.10%** | **9.77%** | **2.98%** |
+| Combined + total LP | 13.56% | 10.34% | 3.36% |
+| Combined + normed LP | 14.37% | 10.80% | 3.36% |
+| Oracle | 7.93% | 7.01% | 2.23% |
+
+- Beam search already performs principled sequence-level search
+- Sampling candidates add noise that simple log-prob scoring can't filter
+- **Beam search + text normalization = 9.77% remains the best decode-time approach**
+- Oracle gap persists (7.01% vs 9.77%) — would need a dedicated Sinhala LM or trained rescorer
+
 ## Phase 2 Summary
 
 | Hypothesis | Status | Key Result |
@@ -317,10 +334,10 @@ No simple heuristic beats greedy — all degrade WER:
 | H8: Beam search + normalization | CONFIRMED | 9.77% normalized WER (broke 10% barrier, zero cost) |
 | H9: Sampling + LLM rescore | REFUTED | +1.84% degradation, BUT oracle=7.36% — huge headroom |
 | H10: Model log-prob rescore | CONFIRMED | First successful selector: 13.33% raw, 10.11% norm |
+| H10b: Combined beam+sampling+rescore | REFUTED | Beam alone (9.77%) beats combined approach |
 
-**Best achievable WER today:** 9.77% normalized (beam search + text normalization) — zero training cost.
-**Best with model rescoring:** 10.11% normalized (normed log-prob on sampling candidates).
-**Theoretical best with perfect selector:** 6.55% normalized (oracle from sampling candidates).
+**Best achievable WER: 9.77% normalized** (beam search + text normalization) — zero training cost.
+**Oracle ceiling: 6.55-7.01% normalized** (from sampling/combined candidates — unreachable with current methods).
 
 ## Open Questions
 

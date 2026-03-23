@@ -247,6 +247,15 @@
 - **First successful candidate selection method** — only one that doesn't degrade
 - H10b (combined beam+sampling+model rescore) launched in background
 
+### H10b: Combined Beam + Sampling + Model Rescoring (17:04 → 18:59)
+- Combined beam search + 15 sampling candidates + model log-prob rescoring
+- 200 eval samples, 33.6s/sample, 6718s total
+- **RESULT: H10b REFUTED — beam alone (9.77% norm) beats combined approach**
+- Combined + total LP: 10.34% norm. Combined + normed LP: 10.80% norm.
+- Oracle: 7.01% norm (vs 6.55% from sampling-only — beam adds slight diversity)
+- **Beam search already optimizes at sequence level; adding sampling noise hurts**
+- First attempt crashed (tuple wrapping bug in encoder_outputs), fixed and rerun
+
 **Phase 2 Conclusion:**
 - All 5 hypotheses tested. 2 confirmed (H5, H8), 3 refuted (H6, H7, H9)
 - Best WER: 9.77% normalized (beam search + text normalization)

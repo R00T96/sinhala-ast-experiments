@@ -131,7 +131,7 @@ def main():
         # Score all candidates
         scored = []
         for text in sorted(alternatives):
-            total_lp, normed_lp, n_tok = score_candidate(model, processor, device, (encoder_output,), text)
+            total_lp, normed_lp, n_tok = score_candidate(model, processor, device, encoder_output, text)
             scored.append({"text": text, "total_lp": round(total_lp, 3), "normed_lp": round(normed_lp, 3), "n_tokens": n_tok})
 
         best_total = max(scored, key=lambda x: x["total_lp"])

@@ -78,10 +78,18 @@ hypotheses:
     notes: "H10b (combined beam+sampling+model rescore) running. No heuristic beats greedy — confirmed by analysis."
   H10b:
     statement: "Combined beam search + sampling candidates + model log-prob rescoring achieves best WER"
-    status: running
+    status: refuted
+    result: "Beam alone (9.77% norm) beats combined+total LP (10.34%) and combined+normed LP (10.80%). Oracle 7.01%. Adding sampling noise to beam pool doesn't help — beam already optimizes sequence-level."
     prediction: "Raw WER < 13%, normalized WER < 9.5%"
+    actual: "Beam 9.77% norm still best. Combined doesn't improve. Oracle gap persists."
     priority: 8
-    next: true
+    next: false
 
-experiments_run: 10
-last_updated: "2026-03-23T14:30:00"
+conclusion: |
+  Phase 2 complete. 11 experiments total (H5-H10b). Best WER: 9.77% normalized
+  (beam search + text normalization, zero training cost). Oracle from sampling: 6.55%.
+  LLMs failed 4x at improving Sinhala ASR. Model log-prob rescoring works on
+  sampling-only candidates but can't beat beam search. Research ready to conclude.
+
+experiments_run: 11
+last_updated: "2026-03-23T19:00:00"
