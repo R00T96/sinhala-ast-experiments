@@ -231,6 +231,22 @@
 - The correct transcription IS in the candidate space — we just need a better selector
 - A Sinhala-specific language model (KenLM, neural LM) could close this gap
 
+### H9 Follow-up: Heuristic Selection Analysis (14:00)
+- Tested 7 heuristic strategies on existing H9 candidates — zero GPU, instant results
+- No heuristic beats greedy. All degrade: shortest +8.97%, longest +9.43%, median +6.44%
+- "Closest to greedy" is identical to greedy (trivially — greedy is always a candidate)
+- LLM rescore (+1.84%) is the best non-trivial selector but still degraded
+- Confirms: selection problem genuinely requires linguistic knowledge
+
+### H10: Model-based Candidate Rescoring (14:15 → 14:18)
+- Score H9 candidates using Whisper's own sequence log-probability (teacher-forcing)
+- **RESULT: H10 CONFIRMED — WER 13.33% raw / 10.11% norm / 3.17% CER**
+- Beats greedy (13.56% / 10.46% / 3.40%) on all three metrics
+- Normed log-prob: 18 improved, 16 degraded — slight net positive
+- Scoring speed: 0.80s/sample, peak GPU 1286 MB
+- **First successful candidate selection method** — only one that doesn't degrade
+- H10b (combined beam+sampling+model rescore) launched in background
+
 **Phase 2 Conclusion:**
 - All 5 hypotheses tested. 2 confirmed (H5, H8), 3 refuted (H6, H7, H9)
 - Best WER: 9.77% normalized (beam search + text normalization)

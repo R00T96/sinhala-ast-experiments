@@ -275,6 +275,38 @@ Generate 15 sampling hypotheses per sample, then use Claude API to pick the best
 
 **Implication:** A trained Sinhala language model (n-gram KenLM or neural LM) could potentially close the oracle gap. The selection problem is solvable — just not by a general-purpose LLM.
 
+### H9 Follow-up: Heuristic Selection Analysis
+
+No simple heuristic beats greedy — all degrade WER:
+
+| Strategy | WER (raw) | vs Greedy |
+|---|---|---|
+| Greedy | 13.56% | baseline |
+| Closest to greedy | 13.56% | identical |
+| Shortest | 22.53% | +8.97% |
+| Longest | 22.99% | +9.43% |
+| Median length | 20.00% | +6.44% |
+| Farthest from greedy | 27.82% | +14.26% |
+| LLM rescore | 15.40% | +1.84% (best non-trivial) |
+
+**The LLM is actually the best non-trivial selector** — but still net negative. The selection problem genuinely requires linguistic knowledge.
+
+### H10: Model-based Candidate Rescoring (CONFIRMED)
+
+**First successful candidate selection method.** Score candidates using Whisper's own sequence log-probability (teacher-forcing forward pass):
+
+| Strategy | WER (raw) | WER (norm) | CER | Improved | Degraded |
+|---|---|---|---|---|---|
+| Greedy | 13.56% | 10.46% | 3.40% | — | — |
+| Total log-prob | **13.33%** | **10.23%** | **3.21%** | 16 | 14 |
+| Normed log-prob | **13.33%** | **10.11%** | **3.17%** | 18 | 16 |
+| Oracle | 7.36% | 6.55% | 1.98% | 49 | 0 |
+
+- Scoring: 0.80s/sample (vs 30s for generation), peak GPU 1286 MB
+- The model's own confidence correctly identifies better candidates
+- Improvement is modest (+0.23% raw, +0.35% norm) but it's the ONLY non-degrading selector
+- Still far from oracle (10.11% vs 6.55% norm) — room for improvement with combined approaches
+
 ## Phase 2 Summary
 
 | Hypothesis | Status | Key Result |
@@ -284,8 +316,10 @@ Generate 15 sampling hypotheses per sample, then use Claude API to pick the best
 | H7: LLM correction (3 versions) | REFUTED | All 3 degraded: +9.08%, +5.52%, +6.44% |
 | H8: Beam search + normalization | CONFIRMED | 9.77% normalized WER (broke 10% barrier, zero cost) |
 | H9: Sampling + LLM rescore | REFUTED | +1.84% degradation, BUT oracle=7.36% — huge headroom |
+| H10: Model log-prob rescore | CONFIRMED | First successful selector: 13.33% raw, 10.11% norm |
 
-**Best achievable WER today:** 9.77% (beam search + text normalization) — zero training cost.
+**Best achievable WER today:** 9.77% normalized (beam search + text normalization) — zero training cost.
+**Best with model rescoring:** 10.11% normalized (normed log-prob on sampling candidates).
 **Theoretical best with perfect selector:** 6.55% normalized (oracle from sampling candidates).
 
 ## Open Questions

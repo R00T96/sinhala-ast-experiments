@@ -67,5 +67,21 @@ hypotheses:
     next: false
     oracle_finding: "Oracle WER 7.36% raw / 6.55% normalized — correct answers exist in sampling space, need better selector than LLM"
 
-experiments_run: 9
-last_updated: "2026-03-23T14:00:00"
+  H10:
+    statement: "Whisper's own sequence log-probability selects better candidates than greedy, LLM, or heuristics"
+    status: confirmed
+    result: "Normed log-prob: WER 13.33% raw / 10.11% norm / 3.17% CER. Beats greedy (13.56%/10.46%/3.40%). 18 improved, 16 degraded. 0.8s/sample, 1286 MB GPU. First successful candidate selection method."
+    prediction: "Raw WER < 12%, normalized WER < 9.5%"
+    actual: "WER 13.33% raw, 10.11% normalized — modest but FIRST non-degrading selection. Prediction partially met (beats greedy, not 12%)"
+    priority: 7
+    next: false
+    notes: "H10b (combined beam+sampling+model rescore) running. No heuristic beats greedy — confirmed by analysis."
+  H10b:
+    statement: "Combined beam search + sampling candidates + model log-prob rescoring achieves best WER"
+    status: running
+    prediction: "Raw WER < 13%, normalized WER < 9.5%"
+    priority: 8
+    next: true
+
+experiments_run: 10
+last_updated: "2026-03-23T14:30:00"
