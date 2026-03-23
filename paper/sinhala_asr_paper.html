@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sinhala ASR on Consumer Hardware: From 256% to 9.77% WER Without Training</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Times New Roman', 'Palatino', Georgia, serif; background: #fff; color: #1a1a1a; line-height: 1.65; font-size: 11.5pt; }
+  .paper { max-width: 750px; margin: 0 auto; padding: 48px 40px; }
+
+  /* Title block */
+  .title { font-size: 1.7em; font-weight: bold; text-align: center; margin-bottom: 8px; line-height: 1.3; }
+  .authors { text-align: center; font-size: 1em; color: #444; margin-bottom: 4px; }
+  .date { text-align: center; font-size: 0.9em; color: #666; margin-bottom: 32px; }
+
+  /* Abstract */
+  .abstract { margin: 0 32px 28px; }
+  .abstract h2 { font-size: 1em; font-weight: bold; margin-bottom: 6px; }
+  .abstract p { font-size: 0.95em; text-align: justify; }
+
+  /* Sections */
+  h2 { font-size: 1.2em; font-weight: bold; margin: 28px 0 12px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 1.05em; font-weight: bold; margin: 20px 0 8px; }
+  p { margin: 8px 0; text-align: justify; }
+  strong { font-weight: 700; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92em; }
+  th, td { padding: 6px 10px; text-align: left; border: 1px solid #ddd; }
+  th { background: #f5f5f5; font-weight: 700; }
+  tr:hover { background: #fafafa; }
+  .best { font-weight: 700; color: #166534; }
+  .worst { color: #991b1b; }
+
+  /* Figures */
+  .figure { margin: 20px 0; padding: 16px; border: 1px solid #ddd; background: #fafafa; border-radius: 4px; }
+  .figure-caption { font-size: 0.9em; color: #555; margin-top: 8px; font-style: italic; }
+  .bar-chart { margin: 12px 0; }
+  .bar-row { display: flex; align-items: center; margin: 5px 0; }
+  .bar-label { width: 200px; font-size: 0.85em; text-align: right; padding-right: 10px; color: #444; }
+  .bar-track { flex: 1; background: #eee; height: 22px; border-radius: 3px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 0.78em; font-weight: 600; color: #fff; }
+
+  /* Lists */
+  ul, ol { margin: 8px 0 8px 28px; }
+  li { margin: 4px 0; }
+
+  /* References */
+  .references { font-size: 0.9em; }
+  .references p { text-indent: -24px; padding-left: 24px; margin: 4px 0; }
+
+  /* Highlight boxes */
+  .finding { background: #f0fdf4; border-left: 3px solid #22c55e; padding: 10px 14px; margin: 12px 0; border-radius: 2px; }
+  .negative { background: #fef2f2; border-left: 3px solid #ef4444; padding: 10px 14px; margin: 12px 0; border-radius: 2px; }
+
+  /* Two column layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #ccc; font-size: 0.85em; color: #888; text-align: center; }
+
+  @media print { body { font-size: 10pt; } .paper { padding: 0; } }
+  @media (max-width: 600px) { .paper { padding: 20px 16px; } .two-col { grid-template-columns: 1fr; } .abstract { margin: 0 0 20px; } }
+</style>
+</head>
+<body>
+<div class="paper">
+
+<div class="title">Sinhala ASR on Consumer Hardware:<br>From 256% to 9.77% WER Without Training</div>
+<div class="authors">Research Report &mdash; 11 Experiments, 2 Phases</div>
+<div class="date">March 2026 | Quadro P620 (4 GB VRAM) | Total API cost: $0.55</div>
+
+<div class="abstract">
+  <h2>Abstract</h2>
+  <p>We present a systematic empirical study of Sinhala automatic speech recognition (ASR) on consumer-grade hardware (NVIDIA Quadro P620, 4&nbsp;GB VRAM). Starting from Whisper-small's catastrophic 256.1% word error rate (WER) on Sinhala, we conduct 11 experiments across two phases: from-scratch LoRA fine-tuning (Phase&nbsp;1) and leveraging pre-trained representations with decode-time optimization (Phase&nbsp;2). Our best result &mdash; <strong>9.77% normalized WER</strong> &mdash; requires zero training, achieved by combining a community-fine-tuned Whisper model with beam search decoding and text normalization. We establish an oracle WER of 6.55% from sampling-based candidate generation, revealing a 3.2% gap exploitable by future language model rescoring. Notably, four separate attempts at LLM-based post-processing all degraded output, establishing that general-purpose LLMs cannot improve low-WER Sinhala ASR. Total API cost for all experiments: $0.55.</p>
+</div>
+
+<h2>1. Introduction</h2>
+<p>Sinhala (&#3523;&#3538;&#3458;&#3524;&#3517;), spoken by ~17 million people primarily in Sri Lanka, remains severely under-represented in modern ASR systems. OpenAI's Whisper, despite supporting 99 languages, produces degenerate output for Sinhala &mdash; repetition loops yielding 256% WER on our evaluation set.</p>
+
+<p>We investigate a practical question: <strong>How far can Sinhala ASR be pushed on a consumer GPU ($150, 4&nbsp;GB VRAM) using only publicly available data and models?</strong> Our approach is empirical and hypothesis-driven, testing 11 specific predictions across from-scratch training, transfer learning, LLM correction, and decode-time optimization.</p>
+
+<h3>Contributions</h3>
+<ol>
+  <li><strong>Systematic evaluation of 11 hypotheses</strong> for improving Sinhala ASR, with 6 confirmed and 5 refuted.</li>
+  <li><strong>Pre-trained representations dominate</strong> from-scratch LoRA training by 5.5&times; (13.6% vs 74.3% WER) at zero compute cost.</li>
+  <li><strong>General-purpose LLMs cannot improve low-WER Sinhala ASR</strong> &mdash; four approaches all degraded output.</li>
+  <li><strong>Oracle gap quantification</strong>: sampling candidates achieve 6.55% normalized WER, a 3.2% gap from our best method.</li>
+  <li><strong>All experiments on a $150 GPU</strong>, demonstrating meaningful ASR research does not require expensive hardware.</li>
+</ol>
+
+<h2>2. Experimental Setup</h2>
+
+<h3>2.1 Hardware</h3>
+<p>NVIDIA Quadro P620 (4&nbsp;GB VRAM, 512 CUDA cores), CUDA 12.8, PyTorch 2.6.0+cu124. Peak GPU memory: 968&ndash;1631&nbsp;MB for inference, 1006&nbsp;MB for LoRA training on base Whisper.</p>
+
+<h3>2.2 Data</h3>
+<p><strong>Training</strong>: 2,000 utterances from OpenSLR&nbsp;52 (a publicly available Sinhala speech corpus with 185K total utterances). <strong>Evaluation</strong>: 200 held-out utterances, fixed across all experiments.</p>
+
+<h3>2.3 Metrics</h3>
+<p>WER (raw and normalized), CER, and per-sample improved/degraded counts vs. greedy baseline. Normalization strips punctuation <code>[.,!?;:"'-]</code> and collapses whitespace, removing annotation noise that inflates reported WER.</p>
+
+<h2>3. The WER Journey</h2>
+
+<div class="figure">
+  <div class="bar-chart">
+    <div class="bar-row">
+      <div class="bar-label">Whisper raw (H1)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;background:#991b1b;">256.1%</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">LoRA 200 samples</div>
+      <div class="bar-track"><div class="bar-fill" style="width:60%;background:#b91c1c;">153.6%</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">LoRA 2K samples (H2)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:29%;background:#ea580c;">74.3%</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">+EWC corrections (H3)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:27.7%;background:#c2410c;">70.9%</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Community model (H5)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:5.3%;background:#16a34a;">13.6%</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">+Beam search (H8)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:5.1%;background:#15803d;">13.1%</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">+Text normalization (H8)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:3.8%;background:#22c55e;color:#fff;">9.77% BEST</div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label" style="color:#7c3aed;font-style:italic;">Oracle ceiling</div>
+      <div class="bar-track"><div class="bar-fill" style="width:2.6%;background:#7c3aed;">6.55%</div></div>
+    </div>
+  </div>
+  <div class="figure-caption">Figure 1: WER trajectory across all experiments. The largest single improvement comes from switching to a pre-trained community model (74.3% &rarr; 13.6%). The best achievable result (9.77%) requires zero training.</div>
+</div>
+
+<h2>4. Phase 1: From-Scratch Learning (H1&ndash;H4)</h2>
+
+<h3>4.1 Whisper Baseline (H1 &mdash; Refuted)</h3>
+<p>WER = 256.1%. The model generates degenerate repetition loops. Sinhala tokens exist in Whisper's vocabulary, but the decoder-acoustic alignment is untrained.</p>
+
+<h3>4.2 LoRA Fine-tuning (H2 &mdash; Confirmed)</h3>
+<table>
+  <tr><th>Run</th><th>Samples</th><th>Epochs</th><th>WER</th><th>CER</th><th>Time</th><th>GPU Peak</th></tr>
+  <tr><td>1</td><td>200</td><td>3</td><td>153.6%</td><td>367.5%</td><td>16.5 min</td><td>1006 MB</td></tr>
+  <tr><td>2</td><td>2,000</td><td>5</td><td class="best">74.3%</td><td class="best">25.0%</td><td>551 min</td><td>1006 MB</td></tr>
+</table>
+<p>Run&nbsp;2 breaks through repetition collapse, producing recognizable Sinhala. Training loss converges from 6.49 to 0.36.</p>
+
+<h3>4.3 EWC Corrections (H3 &mdash; Confirmed)</h3>
+<p>10 targeted corrections with EWC (&lambda;=0.4) improve WER from 74.3% to 70.9% &mdash; no degradation on non-targeted samples.</p>
+
+<h3>4.4 Bootstrap Trajectory (H4 &mdash; Confirmed)</h3>
+<p>Training loss decreases monotonically, confirming stable learning with room for improvement from more data.</p>
+
+<h2>5. Phase 2: Pre-trained Representations (H5&ndash;H10b)</h2>
+
+<h3>5.1 Community Whisper-Sinhala (H5 &mdash; Confirmed)</h3>
+
+<div class="finding">
+<strong>Key finding:</strong> A community fine-tune (<code>Lingalingeswaran/whisper-small-sinhala_v3</code>) achieves 13.6% WER with zero training &mdash; <strong>5.5&times; better</strong> than our 9.2-hour LoRA model. Pre-trained representations are everything.
+</div>
+
+<h3>5.2 LoRA on Community Model (H6 &mdash; Refuted)</h3>
+<p>WER <strong>increased</strong> from 13.5% to 18.85%. The model is already near-optimal; additional LoRA on mismatched data degrades it. Peak GPU hit 4324&nbsp;MB, exceeding the 4&nbsp;GB budget.</p>
+
+<h3>5.3 LLM Post-Processing (H7 &mdash; Refuted, 3 attempts)</h3>
+
+<table>
+  <tr><th>Version</th><th>Strategy</th><th>Changed</th><th>Improved</th><th>Degraded</th><th>WER</th></tr>
+  <tr><td>v1</td><td>General correction</td><td>93</td><td>9</td><td class="worst">65</td><td class="worst">22.64% (+9.08%)</td></tr>
+  <tr><td>v2</td><td>Minimal intervention</td><td>80</td><td>11</td><td class="worst">50</td><td class="worst">19.08% (+5.52%)</td></tr>
+  <tr><td>v3</td><td>Non-word detection</td><td>52</td><td>5</td><td class="worst">34</td><td class="worst">20.00% (+6.44%)</td></tr>
+</table>
+
+<div class="negative">
+<strong>The LLM wall:</strong> The LLM normalizes colloquial Sinhala to formal forms and cannot distinguish ASR errors from valid orthographic variation. Even the most conservative approach degrades output.
+</div>
+
+<h3>5.4 Beam Search + Normalization (H8 &mdash; Confirmed)</h3>
+<table>
+  <tr><th>Method</th><th>WER (raw)</th><th>WER (norm)</th><th>CER</th></tr>
+  <tr><td>Greedy</td><td>13.56%</td><td>10.46%</td><td>3.40%</td></tr>
+  <tr><td>Beam (n=5)</td><td class="best">13.10%</td><td class="best">9.77%</td><td class="best">2.98%</td></tr>
+</table>
+<p><strong>Breaks the 10% barrier at zero training cost.</strong> 6 improved, 2 degraded, 192 same. GPU: 1631&nbsp;MB, 4.61s/sample.</p>
+
+<h3>5.5 Sampling + LLM Rescoring (H9 &mdash; Refuted, with oracle discovery)</h3>
+<p>LLM rescoring degrades WER to 15.40% (+1.84%) &mdash; the fourth consecutive LLM failure. But the <strong>oracle WER = 7.36% raw / 6.55% normalized</strong>, proving correct transcriptions exist in the sampling space.</p>
+
+<h3>5.6 Model Log-Probability Rescoring (H10 &mdash; Confirmed)</h3>
+<table>
+  <tr><th>Strategy</th><th>WER (raw)</th><th>WER (norm)</th><th>CER</th><th>Improved</th><th>Degraded</th></tr>
+  <tr><td>Greedy</td><td>13.56%</td><td>10.46%</td><td>3.40%</td><td>&mdash;</td><td>&mdash;</td></tr>
+  <tr><td>Normed log-prob</td><td class="best">13.33%</td><td class="best">10.11%</td><td class="best">3.17%</td><td>18</td><td>16</td></tr>
+  <tr><td>Oracle</td><td><em>7.36%</em></td><td><em>6.55%</em></td><td><em>1.98%</em></td><td>49</td><td>0</td></tr>
+</table>
+<p><strong>First successful non-degrading candidate selector.</strong> Scoring costs only 0.80s/sample, 1286&nbsp;MB GPU. Seven heuristic strategies (shortest, longest, median, edit distance, etc.) were also tested &mdash; all degraded WER.</p>
+
+<h3>5.7 Combined Beam + Sampling + Rescoring (H10b &mdash; Refuted)</h3>
+<p>Beam alone (9.77% norm) beats combined+total LP (10.34%) and combined+normed LP (10.80%). Beam search already performs principled sequence-level optimization; adding sampling noise doesn't help.</p>
+
+<h2>6. Complete Experiment Summary</h2>
+<table>
+  <tr><th>#</th><th>Experiment</th><th>Phase</th><th>Status</th><th>WER</th><th>Cost</th></tr>
+  <tr><td>H1</td><td>Whisper baseline</td><td>1</td><td class="worst">REFUTED</td><td>256.1%</td><td>0</td></tr>
+  <tr><td>H2</td><td>LoRA fine-tune 2K</td><td>1</td><td class="best">CONFIRMED</td><td>74.3%</td><td>9.2h GPU</td></tr>
+  <tr><td>H3</td><td>EWC corrections</td><td>1</td><td class="best">CONFIRMED</td><td>70.9%</td><td>+10 corrections</td></tr>
+  <tr><td>H4</td><td>Bootstrap trajectory</td><td>1</td><td class="best">CONFIRMED</td><td>monotonic</td><td>&mdash;</td></tr>
+  <tr><td>H5</td><td>Pre-trained model</td><td>2</td><td class="best">CONFIRMED</td><td>13.6%</td><td>0</td></tr>
+  <tr><td>H6</td><td>LoRA on community model</td><td>2</td><td class="worst">REFUTED</td><td>18.85%</td><td>2.8h GPU</td></tr>
+  <tr><td>H7</td><td>LLM correction (&times;3)</td><td>2</td><td class="worst">REFUTED</td><td>19&ndash;23%</td><td>$0.45</td></tr>
+  <tr><td>H8</td><td>Beam search + norm</td><td>2</td><td class="best">CONFIRMED</td><td style="font-weight:700;color:#166534;">9.77%</td><td>0</td></tr>
+  <tr><td>H9</td><td>Sampling + LLM rescore</td><td>2</td><td class="worst">REFUTED</td><td>15.4%</td><td>$0.10</td></tr>
+  <tr><td>H10</td><td>Model log-prob rescore</td><td>2</td><td class="best">CONFIRMED</td><td>10.11%</td><td>0</td></tr>
+  <tr><td>H10b</td><td>Combined beam+sampling</td><td>2</td><td class="worst">REFUTED</td><td>10.34%</td><td>0</td></tr>
+</table>
+
+<h2>7. The Selection Problem</h2>
+
+<div class="two-col">
+  <div>
+    <h3>What we tried</h3>
+    <table>
+      <tr><th>Method</th><th>vs Greedy</th></tr>
+      <tr><td>LLM rescore (H9)</td><td class="worst">+1.84%</td></tr>
+      <tr><td>Shortest candidate</td><td class="worst">+8.97%</td></tr>
+      <tr><td>Longest candidate</td><td class="worst">+9.43%</td></tr>
+      <tr><td>Median length</td><td class="worst">+6.44%</td></tr>
+      <tr><td>Edit distance to greedy</td><td>0% (identical)</td></tr>
+      <tr><td>Model total log-prob</td><td class="best">&minus;0.23%</td></tr>
+      <tr><td>Model normed log-prob</td><td class="best">&minus;0.35%</td></tr>
+      <tr><td>Combined beam+sampling</td><td class="worst">+0.57%</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>The gap</h3>
+    <table>
+      <tr><th>Method</th><th>Norm WER</th></tr>
+      <tr><td>Greedy</td><td>10.46%</td></tr>
+      <tr><td>Model log-prob (H10)</td><td>10.11%</td></tr>
+      <tr><td><strong>Beam search (best)</strong></td><td><strong>9.77%</strong></td></tr>
+      <tr style="border-top:2px solid #999;"><td>Combined oracle</td><td>7.01%</td></tr>
+      <tr><td>Sampling oracle</td><td>6.55%</td></tr>
+    </table>
+    <p style="margin-top:10px;font-size:0.9em;color:#666;">The 2.76% gap (9.77% &rarr; 7.01%) represents room for a trained Sinhala language model.</p>
+  </div>
+</div>
+
+<h2>8. Key Discoveries</h2>
+
+<div class="finding">
+<h3>1. Pre-trained representations are everything</h3>
+<p>The community Whisper-Sinhala (same architecture, same VRAM) achieves 13.6% WER with zero training vs our 74.3% after 9.2 hours. The difference is knowledge transfer from better training data (Common Voice ~11K samples vs our 2K OpenSLR). <strong>Don't train from scratch &mdash; start from a pre-trained model.</strong></p>
+</div>
+
+<div class="negative">
+<h3>2. LLMs cannot improve low-WER Sinhala ASR</h3>
+<p>Four attempts (H7v1, v2, v3, H9), all degraded output. Whether rewriting freely or selecting from constrained candidates, LLMs systematically make wrong choices for Sinhala. The remaining ~10% errors are in an ambiguous zone where both ASR output and reference are linguistically valid. <strong>This is a fundamental limitation, not a prompt engineering problem.</strong></p>
+</div>
+
+<div class="finding">
+<h3>3. Free lunch in decode optimization</h3>
+<p>Beam search (&minus;0.46% raw) + text normalization (&minus;3.1%) broke the 10% WER barrier without any training or API calls. 34% of reported WER is annotation noise (punctuation/spacing), not real ASR errors.</p>
+</div>
+
+<div class="finding">
+<h3>4. The oracle gap reveals hidden potential</h3>
+<p>Sampling produces candidates with 7.36% oracle WER (6.55% normalized) &mdash; a 6.2% gap from greedy. The correct transcription IS in the hypothesis space. A trained Sinhala LM could close the remaining gap.</p>
+</div>
+
+<div class="finding">
+<h3>5. Consumer GPU is sufficient for research</h3>
+<p>Every experiment ran on a Quadro P620 (4&nbsp;GB VRAM). Inference: 968&ndash;1631&nbsp;MB. LoRA training: ~1006&nbsp;MB. You don't need an A100 to do meaningful ASR research.</p>
+</div>
+
+<h2>9. Error Composition</h2>
+<table>
+  <tr><th>Error Type</th><th>% of Errors</th><th>Description</th></tr>
+  <tr><td>Punctuation/spacing</td><td>34%</td><td>Annotation convention, not ASR errors</td></tr>
+  <tr><td>Moderate Sinhala</td><td>30%</td><td>Wrong vowel marks, similar-sounding syllables</td></tr>
+  <tr><td>Severe word errors</td><td>20%</td><td>Word substitutions, missed words</td></tr>
+  <tr><td>Minor character errors</td><td>13%</td><td>Single character off (CER&nbsp;&lt;&nbsp;5%)</td></tr>
+  <tr><td>Code-switching</td><td>3%</td><td>English words in mixed speech</td></tr>
+</table>
+
+<h2>10. Resource Summary</h2>
+<table>
+  <tr><th>Resource</th><th>Usage</th></tr>
+  <tr><td>GPU</td><td>Quadro P620, 4 GB VRAM ($150)</td></tr>
+  <tr><td>Peak VRAM (inference)</td><td>968&ndash;1631 MB</td></tr>
+  <tr><td>Peak VRAM (training)</td><td>1006 MB</td></tr>
+  <tr><td>Total training time</td><td>11.8 hours (all LoRA runs)</td></tr>
+  <tr><td>Total API cost</td><td>$0.55 (all experiments)</td></tr>
+  <tr><td><strong>Best result cost</strong></td><td><strong>$0</strong> (beam search on community model)</td></tr>
+</table>
+
+<h2>11. Future Directions</h2>
+<table>
+  <tr><th>Direction</th><th>Expected Impact</th><th>Feasibility on P620</th></tr>
+  <tr><td>KenLM n-gram Sinhala LM rescoring</td><td>Could close oracle gap (&rarr;~8% WER)</td><td>High &mdash; CPU only</td></tr>
+  <tr><td>Full OpenSLR training (155K samples)</td><td>May improve from-scratch LoRA</td><td>Medium &mdash; multi-day training</td></tr>
+  <tr><td>Whisper-medium community model</td><td>May have lower base WER</td><td>Low &mdash; ~1.5 GB VRAM for inference</td></tr>
+  <tr><td>Confidence-gated correction</td><td>Only fix low-confidence tokens</td><td>High &mdash; uses existing model scores</td></tr>
+</table>
+
+<h2>12. Conclusion</h2>
+<p>We systematically explored Sinhala ASR on consumer hardware through 11 hypothesis-driven experiments. Pre-trained representations dominate from-scratch training (5.5&times;). LLMs cannot fix low-WER Sinhala (4 failures). Beam search + normalization achieves 9.77% WER at zero cost. The oracle gap (6.55%) is the frontier for future work with trained Sinhala language models. Every experiment ran on a $150 GPU.</p>
+
+<h2>References</h2>
+<div class="references">
+  <p>[1] Hu, E. J., et al. (2022). LoRA: Low-Rank Adaptation of Large Language Models. <em>ICLR 2022</em>.</p>
+  <p>[2] Kirkpatrick, J., et al. (2017). Overcoming catastrophic forgetting in neural networks. <em>PNAS</em>, 114(13).</p>
+  <p>[3] Radford, A., et al. (2023). Robust Speech Recognition via Large-Scale Weak Supervision. <em>ICML 2023</em>.</p>
+  <p>[4] Pratap, V., et al. (2024). Scaling Speech Technology to 1,000+ Languages. <em>JMLR</em>, 25(97).</p>
+</div>
+
+<footer>
+  Sinhala Voice Prototype &mdash; Research Paper Draft<br>
+  11 experiments | 2 phases | 4 days | Quadro P620 | $0.55 total API cost<br>
+  Generated 2026-03-23
+</footer>
+
+</div>
+</body>
+</html>

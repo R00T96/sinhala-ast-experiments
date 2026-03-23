@@ -262,3 +262,12 @@
 - Oracle ceiling: 6.55% normalized (with perfect candidate selection)
 - LLMs failed 4 consecutive times at improving Sinhala ASR (H7v1, v2, v3, H9)
 - Total API cost for Phase 2 LLM experiments: ~$0.55
+
+## 2026-03-23 — Paper Writing
+
+### Research Paper Draft (19:30)
+- Created `paper/sinhala_asr_paper.md` — full Markdown draft
+- Created `paper/sinhala_asr_paper.html` — formatted HTML version for review
+- Covers all 11 experiments, both phases, key discoveries, oracle gap analysis
+- Structure: Introduction, Setup, WER Journey, Phase 1, Phase 2, Analysis, Conclusion
+- Research is complete. 11 experiments, 6 confirmed, 5 refuted, best WER 9.77%
