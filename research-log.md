@@ -196,3 +196,25 @@
 - **Combined beam search + normalization breaks 10% WER barrier at zero training cost**
 - CER also improved: 2.98% raw (vs 3.40%), 2.35% normalized (vs 2.79%)
 - **Key insight:** Beam search helps on ~3% of samples where greedy makes a locally-suboptimal token choice. The improvement is small but real and completely free.
+
+### Vocabulary Analysis (11:00)
+- Whisper has **ZERO dedicated Sinhala tokens** — uses byte-level BPE
+- 40,242 English/Latin BPE merges, 10,015 "other" (raw bytes, punctuation, numbers), 1 special
+- Sinhala is encoded as multi-byte sequences using the "other" tokens
+- **Implication:** Sinhala is a second-class citizen in Whisper's vocab — 3-4x more tokens needed per character vs English. Suppressing English tokens won't help Sinhala encoding.
+
+### TTS→ASR Round-Trip Test (11:30)
+- Synthesized 5 Sinhala sentences (user's news headlines + test sentences) via Google TTS
+- Ran greedy, beam search, and 15x sampling decoding on each
+- **Key results:**
+  - Sentence 1 (parking fees): greedy=30% WER, **best sampling=10% WER** — sampling found correct නැවතුම් (greedy had නැවතුන්)
+  - Sentence 2 (fuel stations, 37 words): 78% WER — **model truncates** at 128 token limit, only transcribes first half
+  - Sentence 4 (weather): **model consistently outputs වෘෂ්ණ instead of උෂ්ණ** — vocabulary blind spot
+- **Sampling consistently outperforms greedy**: avg WER 36.3% vs 44.8%
+- The correct answer often exists in sampling space — motivates LLM rescoring approach
+
+### H9: Sampling + LLM Rescoring (in progress)
+- Hypothesis: generate multiple hypotheses via sampling, use Claude API to pick best one
+- Addresses H7 failure: LLM constrained to Whisper's own outputs, can't over-correct
+- Phase 1 (generating 15 samples × 200 eval): running on P620 (~107 min estimated)
+- Phase 2 (Claude API rescoring): will run on multi-variant samples only

@@ -58,11 +58,12 @@ hypotheses:
     priority: 5
     next: false
   H9:
-    statement: "Teacher distillation from Whisper-large-v3 soft labels further improves the model"
-    status: planned
-    prediction: "Additional 10-15% relative WER improvement"
+    statement: "Sampling + LLM rescoring improves WER by selecting best hypothesis from multiple Whisper candidates"
+    status: running
+    prediction: "Raw WER < 13%, normalized WER < 9.5%"
     priority: 6
     next: true
+    notes: "Phase 1 (sampling) running on P620. TTS round-trip showed sampling finds correct answers greedy misses."
 
-experiments_run: 7
-last_updated: "2026-03-23T10:30:00"
+experiments_run: 8
+last_updated: "2026-03-23T12:00:00"
