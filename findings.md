@@ -252,6 +252,42 @@ Beam search (num_beams=5) improves WER at zero training cost:
 - GPU: 1631 MB peak (still within 4GB), 4.61s/sample (2.5x slower than greedy)
 - **Combined beam search + normalization breaks below 10% WER (9.77%)**
 
+### H9: Sampling + LLM Rescoring (REFUTED — but oracle discovery)
+
+Generate 15 sampling hypotheses per sample, then use Claude API to pick the best Sinhala:
+
+| Method | WER (raw) | WER (norm) | CER (raw) |
+|---|---|---|---|
+| Greedy (baseline) | 13.56% | 10.46% | 3.40% |
+| Beam search (H8) | 13.10% | 9.77% | 2.98% |
+| Sampling + LLM rescore | **15.40%** | **11.38%** | **3.34%** |
+| **Oracle (best candidate)** | **7.36%** | **6.55%** | — |
+
+- Per-sample: 22 improved, 37 degraded, 141 same — LLM makes wrong choice more often than right
+- 152/200 samples had multiple candidates (avg 4.2 unique), 48 single-candidate (model confident)
+- API calls: 152, zero errors, cost ~$0.10
+
+**The oracle finding is the most important result of Phase 2.** The oracle WER of 7.36% proves that sampling produces candidates containing the correct transcription far more often than greedy decoding finds it. The 6.2% gap (13.56% → 7.36%) is recoverable with a better selection mechanism.
+
+**Why the LLM fails at selection:** Same root cause as H7 — the LLM cannot reliably distinguish correct Sinhala from plausible-but-wrong Sinhala. When presented with 4 similar candidates differing by a single syllable, it picks based on "formal correctness" which doesn't match the reference transcription's colloquial forms.
+
+**Fourth consecutive LLM failure:** H7v1 (+9.08%), H7v2 (+5.52%), H7c (+6.44%), H9 (+1.84%). LLMs consistently degrade Sinhala ASR output — whether rewriting freely or selecting from constrained candidates.
+
+**Implication:** A trained Sinhala language model (n-gram KenLM or neural LM) could potentially close the oracle gap. The selection problem is solvable — just not by a general-purpose LLM.
+
+## Phase 2 Summary
+
+| Hypothesis | Status | Key Result |
+|---|---|---|
+| H5: Pre-trained model | CONFIRMED | Community Whisper-Sinhala: 13.6% WER (5.5x better than Phase 1) |
+| H6: LoRA fine-tune | REFUTED | Degraded to 18.85% (VRAM overflow + operating near optimum) |
+| H7: LLM correction (3 versions) | REFUTED | All 3 degraded: +9.08%, +5.52%, +6.44% |
+| H8: Beam search + normalization | CONFIRMED | 9.77% normalized WER (broke 10% barrier, zero cost) |
+| H9: Sampling + LLM rescore | REFUTED | +1.84% degradation, BUT oracle=7.36% — huge headroom |
+
+**Best achievable WER today:** 9.77% (beam search + text normalization) — zero training cost.
+**Theoretical best with perfect selector:** 6.55% normalized (oracle from sampling candidates).
+
 ## Open Questions
 
 1. ~~How much Sinhala data actually exists?~~ **ANSWERED:** 185K labeled utterances (OpenSLR 52) + 12.3GB additional STT data

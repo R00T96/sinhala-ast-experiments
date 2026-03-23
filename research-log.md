@@ -213,8 +213,27 @@
 - **Sampling consistently outperforms greedy**: avg WER 36.3% vs 44.8%
 - The correct answer often exists in sampling space — motivates LLM rescoring approach
 
-### H9: Sampling + LLM Rescoring (in progress)
-- Hypothesis: generate multiple hypotheses via sampling, use Claude API to pick best one
-- Addresses H7 failure: LLM constrained to Whisper's own outputs, can't over-correct
-- Phase 1 (generating 15 samples × 200 eval): running on P620 (~107 min estimated)
-- Phase 2 (Claude API rescoring): will run on multi-variant samples only
+### H9: Sampling + LLM Rescoring (13:52 complete)
+- Phase 1 (sampling): 200 eval samples × 16 generations (1 greedy + 15 sampling), ~98 min on P620
+- 152/200 samples produced multiple unique candidates (avg 4.2 per multi-sample)
+- 48/200 single-candidate (model very confident on these)
+- Phase 2 (Claude API rescoring): 152 API calls to claude-sonnet-4-20250514, zero errors
+- Phase 3 (evaluation): automatic WER comparison
+
+**RESULT: H9 REFUTED — WER 13.56% → 15.40% (+1.84%)**
+- Per-sample: 22 improved, 37 degraded, 141 same
+- Normalized WER: 10.46% → 11.38% (+0.92%)
+- CER slightly improved: 3.40% → 3.34% (LLM picks similar-length candidates)
+
+**CRITICAL ORACLE FINDING:**
+- Oracle WER: 7.36% raw, 6.55% normalized
+- This means sampling produces the correct answer 6.2% more often than greedy finds it
+- The correct transcription IS in the candidate space — we just need a better selector
+- A Sinhala-specific language model (KenLM, neural LM) could close this gap
+
+**Phase 2 Conclusion:**
+- All 5 hypotheses tested. 2 confirmed (H5, H8), 3 refuted (H6, H7, H9)
+- Best WER: 9.77% normalized (beam search + text normalization)
+- Oracle ceiling: 6.55% normalized (with perfect candidate selection)
+- LLMs failed 4 consecutive times at improving Sinhala ASR (H7v1, v2, v3, H9)
+- Total API cost for Phase 2 LLM experiments: ~$0.55

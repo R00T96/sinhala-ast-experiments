@@ -59,11 +59,13 @@ hypotheses:
     next: false
   H9:
     statement: "Sampling + LLM rescoring improves WER by selecting best hypothesis from multiple Whisper candidates"
-    status: running
+    status: refuted
+    result: "LLM rescoring DEGRADED WER: 13.56% → 15.40% (+1.84%). BUT oracle WER = 7.36% — sampling finds dramatically better candidates, LLM can't pick them. 152/200 had multi-candidates (avg 4.2 unique). 22 improved, 37 degraded, 141 same. API calls: 152, cost ~$0.10."
     prediction: "Raw WER < 13%, normalized WER < 9.5%"
+    actual: "WER 15.40% raw, 11.38% normalized — LLM selection DEGRADED, fourth consecutive LLM failure"
     priority: 6
-    next: true
-    notes: "Phase 1 (sampling) running on P620. TTS round-trip showed sampling finds correct answers greedy misses."
+    next: false
+    oracle_finding: "Oracle WER 7.36% raw / 6.55% normalized — correct answers exist in sampling space, need better selector than LLM"
 
-experiments_run: 8
-last_updated: "2026-03-23T12:00:00"
+experiments_run: 9
+last_updated: "2026-03-23T14:00:00"
