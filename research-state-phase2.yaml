@@ -7,7 +7,7 @@ question: >
   consumer hardware, following the biological principle that no learner
   starts from zero?
 
-status: concluded
+status: active
 started: "2026-03-22"
 builds_on: "research-state.yaml (Phase 1 — H1-H4 completed)"
 
@@ -91,6 +91,14 @@ conclusion: |
   LLMs failed 4x at improving Sinhala ASR. Model log-prob rescoring works on
   sampling-only candidates but can't beat beam search. Research ready to conclude.
 
-experiments_run: 11
-last_updated: "2026-03-24T00:00:00"
+  H11:
+    statement: "A Sinhala n-gram LM trained on NSINA news corpus can rescore sampling candidates to close the oracle gap (9.77% → 6.55%)"
+    status: in_progress
+    prediction: "Normalized WER < 9.0% (closing 30%+ of 3.2% oracle gap)"
+    priority: 9
+    next: true
+    notes: "Pure Python n-gram (no KenLM — CMake unavailable on Windows). NSINA corpus ~500K Sinhala news articles."
+
+experiments_run: 12
+last_updated: "2026-03-25T00:00:00"
 paper_draft: "paper/sinhala_asr_paper.html"
