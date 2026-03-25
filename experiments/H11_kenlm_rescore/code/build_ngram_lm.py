@@ -23,36 +23,87 @@ DATA_DIR = ROOT / "data"
 LM_DIR = Path(__file__).resolve().parent.parent / "results"
 LM_DIR.mkdir(parents=True, exist_ok=True)
 
-MAX_ORDER = 5  # 5-gram
-MIN_COUNT = 2  # prune singletons
+MAX_ORDER = 3  # 3-gram (5-gram OOMs on 89K articles in pure Python)
+MIN_COUNT = 3  # prune low-count n-grams
+MAX_LINES = 30000  # limit corpus to keep memory under control
 
 
 def download_corpus():
-    """Download NSINA Sinhala news corpus from HuggingFace."""
-    corpus_file = DATA_DIR / "nsina_sinhala_text.txt"
+    """Download Sinhala text corpus. Try CC-100 (ungated), fallback to Wikipedia dump."""
+    corpus_file = DATA_DIR / "sinhala_text_corpus.txt"
     if corpus_file.exists():
         print(f"Corpus already exists: {corpus_file}", flush=True)
         return corpus_file
 
-    print("Downloading NSINA corpus from HuggingFace...", flush=True)
-    from datasets import load_dataset
+    # Try CC-100 Sinhala (ungated, ~170K+ lines)
+    print("Downloading CC-100 Sinhala from HuggingFace...", flush=True)
+    try:
+        from datasets import load_dataset
+        ds = load_dataset("cc100", lang="si", split="train", trust_remote_code=True)
+        print(f"Downloaded {len(ds)} lines from CC-100", flush=True)
 
-    ds = load_dataset("sinhala-nlp/NSINA", split="train")
-    print(f"Downloaded {len(ds)} articles", flush=True)
+        count = 0
+        with open(corpus_file, "w", encoding="utf-8") as f:
+            for item in ds:
+                text = item.get("text", "")
+                if not text or len(text.strip()) < 10:
+                    continue
+                text = re.sub(r"\s+", " ", text).strip()
+                f.write(text + "\n")
+                count += 1
+                if count % 50000 == 0:
+                    print(f"  Written {count} lines...", flush=True)
 
-    # Extract text field and write one article per line
+        print(f"Saved {count} lines to {corpus_file}", flush=True)
+        return corpus_file
+    except Exception as e:
+        print(f"CC-100 failed: {e}", flush=True)
+
+    # Fallback: download Sinhala Wikipedia raw text
+    print("Falling back to Sinhala Wikipedia dump...", flush=True)
+    import urllib.request
+    url = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2"
+    dump_file = DATA_DIR / "siwiki-latest-pages-articles.xml.bz2"
+    if not dump_file.exists():
+        print(f"Downloading {url}...", flush=True)
+        urllib.request.urlretrieve(url, dump_file)
+        print(f"Downloaded to {dump_file}", flush=True)
+
+    # Extract text from XML dump (simplified)
+    import bz2
+    print("Extracting text from Wikipedia dump...", flush=True)
     count = 0
-    with open(corpus_file, "w", encoding="utf-8") as f:
-        for item in ds:
-            text = item.get("content", item.get("text", ""))
-            if not text or len(text.strip()) < 10:
-                continue
-            # Clean: collapse whitespace, strip
-            text = re.sub(r"\s+", " ", text).strip()
-            f.write(text + "\n")
-            count += 1
-            if count % 50000 == 0:
-                print(f"  Written {count} articles...", flush=True)
+    with bz2.open(dump_file, "rt", encoding="utf-8") as fin, \
+         open(corpus_file, "w", encoding="utf-8") as fout:
+        in_text = False
+        buffer = []
+        for line in fin:
+            if "<text" in line:
+                in_text = True
+                # Get text after the tag
+                start = line.find(">") + 1
+                if start > 0:
+                    buffer.append(line[start:])
+            elif "</text>" in line:
+                end = line.find("</text>")
+                buffer.append(line[:end])
+                full_text = "".join(buffer)
+                # Strip wiki markup (basic)
+                full_text = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", full_text)
+                full_text = re.sub(r"\{\{[^}]*\}\}", "", full_text)
+                full_text = re.sub(r"<[^>]+>", "", full_text)
+                full_text = re.sub(r"={2,}[^=]+=+", "", full_text)
+                full_text = re.sub(r"\s+", " ", full_text).strip()
+                if len(full_text) > 20:
+                    fout.write(full_text + "\n")
+                    count += 1
+                buffer = []
+                in_text = False
+            elif in_text:
+                buffer.append(line)
+
+            if count % 10000 == 0 and count > 0 and len(buffer) == 0:
+                print(f"  Extracted {count} articles...", flush=True)
 
     print(f"Saved {count} articles to {corpus_file}", flush=True)
     return corpus_file
@@ -72,6 +123,10 @@ def build_ngram_counts(corpus_file, max_order=MAX_ORDER):
 
     with open(corpus_file, encoding="utf-8") as f:
         for line_num, line in enumerate(f):
+            if line_num >= MAX_LINES:
+                print(f"  Reached MAX_LINES={MAX_LINES}, stopping.", flush=True)
+                break
+
             tokens = tokenize(line)
             if not tokens:
                 continue
@@ -85,7 +140,7 @@ def build_ngram_counts(corpus_file, max_order=MAX_ORDER):
                     ngram = tuple(padded[i : i + n])
                     counts[n - 1][ngram] += 1
 
-            if (line_num + 1) % 100000 == 0:
+            if (line_num + 1) % 10000 == 0:
                 print(
                     f"  Processed {line_num+1} lines, {total_tokens} tokens",
                     flush=True,

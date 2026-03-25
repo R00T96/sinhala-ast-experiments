@@ -92,12 +92,14 @@ conclusion: |
   sampling-only candidates but can't beat beam search. Research ready to conclude.
 
   H11:
-    statement: "A Sinhala n-gram LM trained on NSINA news corpus can rescore sampling candidates to close the oracle gap (9.77% → 6.55%)"
-    status: in_progress
+    statement: "A Sinhala n-gram LM trained on Wikipedia can rescore sampling candidates to close the oracle gap (9.77% → 6.55%)"
+    status: refuted
     prediction: "Normalized WER < 9.0% (closing 30%+ of 3.2% oracle gap)"
+    actual: "LM-only: 13.33-13.68% norm (DEGRADED). Combined LM+model at w=0.3: 10.11% (matches H10, doesn't beat beam 9.77%). Domain mismatch: Wikipedia encyclopedic text vs conversational speech."
+    result: "N-gram LM alone degrades like all other non-beam selectors. Best combined score ties H10. Beam search still best at 9.77%."
     priority: 9
-    next: true
-    notes: "Pure Python n-gram (no KenLM — CMake unavailable on Windows). NSINA corpus ~500K Sinhala news articles."
+    next: false
+    notes: "Pure Python 3-gram (no KenLM — CMake unavailable). Sinhala Wikipedia 30K articles, 10.1M tokens. 1M unigrams, 488K bigrams, 308K trigrams."
 
 experiments_run: 12
 last_updated: "2026-03-25T00:00:00"

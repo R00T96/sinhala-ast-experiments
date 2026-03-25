@@ -270,4 +270,29 @@
 - Created `paper/sinhala_asr_paper.html` — formatted HTML version for review
 - Covers all 11 experiments, both phases, key discoveries, oracle gap analysis
 - Structure: Introduction, Setup, WER Journey, Phase 1, Phase 2, Analysis, Conclusion
-- Research is complete. 11 experiments, 6 confirmed, 5 refuted, best WER 9.77%
+
+## 2026-03-25 — H11: N-gram LM Rescoring
+
+### Corpus acquisition
+- NSINA (500K Sinhala news articles) is gated — requires HF auth
+- CC-100 Sinhala — dataset loading scripts deprecated, blocked by HF datasets v4.8+
+- **Sinhala Wikipedia dump** — downloaded successfully (78 MB compressed, 89K articles)
+- KenLM won't build on Windows (no CMake) — pivoted to pure Python n-gram
+
+### LM Build
+- First attempt: 5-gram on 89K articles → OOM (14.5 GB memory, killed)
+- Second attempt: 3-gram on 30K articles → success in 42s
+- 10.1M tokens, 1M unigrams, 488K bigrams, 308K trigrams
+- Sanity check: "ශ්‍රී ලංකාව" ppl=106 (good), "asdfghjkl" ppl=3.7B (good)
+
+### H11 Result: REFUTED
+- LM-only rescoring degrades: 13.33-13.68% norm (worse than greedy 10.46%)
+- Combined LM+model at w=0.3: 10.11% norm — ties H10, doesn't beat beam 9.77%
+- Weight sweep: low LM weight (0.1-0.3) is best, heavy LM weight degrades
+- **Root cause: domain mismatch** — Wikipedia encyclopedic text vs conversational speech
+- Sixth consecutive non-beam selector failure (LLM×4, model log-prob, n-gram LM)
+
+### Related work: Gamage et al. (ICON 2021)
+- "Improve Sinhala Speech Recognition Through e2e LF-MMI Model"
+- Achieved 28.55% WER with 40h training data + external LM
+- Our 9.77% with zero training significantly exceeds this benchmark

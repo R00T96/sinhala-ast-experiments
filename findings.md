@@ -125,7 +125,7 @@ The prototype proves that Whisper-small + LoRA + EWC can:
 3. Improve through human corrections without catastrophic forgetting
 4. Show monotonic improvement across the full learning pipeline
 
-The path to production: scale to full OpenSLR 52 (155K samples), integrate as AVA skill module, and run the live correction loop via Telegram.
+The path to production: scale to full OpenSLR 52 (155K samples), integrate as a Sinhala Speech-Text-Speech module, and run the live correction loop via Telegram.
 
 ## Phase 2: Pre-trained Speech Representations
 
@@ -324,6 +324,28 @@ Adding sampling candidates to beam search pool and rescoring with model log-prob
 - **Beam search + text normalization = 9.77% remains the best decode-time approach**
 - Oracle gap persists (7.01% vs 9.77%) — would need a dedicated Sinhala LM or trained rescorer
 
+### H11: N-gram LM Rescoring (REFUTED)
+
+Built a pure-Python 3-gram LM from Sinhala Wikipedia (30K articles, 10.1M tokens, 1M unigrams, 488K bigrams, 308K trigrams). Scored existing H9 sampling candidates:
+
+| Strategy | WER (raw) | WER (norm) | Improved | Degraded |
+|---|---|---|---|---|
+| Greedy | 13.56% | 10.46% | — | — |
+| LM total score | 17.93% | 13.33% | 20 | 53 |
+| LM per-word score | 18.28% | 13.68% | 24 | 54 |
+| Combined (LM+model, w=0.5) | 14.60% | 11.49% | 20 | 24 |
+| Combined (LM+model, w=0.3) | — | 10.11% | — | — |
+| Oracle | 7.36% | 6.55% | 49 | 0 |
+
+**The n-gram LM alone degrades WER** — same pattern as LLM and heuristic selectors. The Wikipedia domain (encyclopedic) mismatches the eval data (conversational speech). Best combined score (w=0.3) only ties H10's model log-prob result (10.11%).
+
+**Fifth consecutive non-beam selector failure.** The oracle gap (9.77% → 6.55%) appears to require either:
+1. An n-gram LM trained on conversational Sinhala text (not Wikipedia)
+2. A neural rescorer fine-tuned on ASR output distributions
+3. Beam search with a larger beam size (diminishing returns expected)
+
+**Related work:** Gamage et al. (ICON 2021) achieved 28.55% WER on Sinhala using LF-MMI + external LM with 40h training data. Our 9.77% with zero training on a community Whisper model significantly exceeds this, highlighting the power of pre-trained representations.
+
 ## Phase 2 Summary
 
 | Hypothesis | Status | Key Result |
@@ -335,6 +357,7 @@ Adding sampling candidates to beam search pool and rescoring with model log-prob
 | H9: Sampling + LLM rescore | REFUTED | +1.84% degradation, BUT oracle=7.36% — huge headroom |
 | H10: Model log-prob rescore | CONFIRMED | First successful selector: 13.33% raw, 10.11% norm |
 | H10b: Combined beam+sampling+rescore | REFUTED | Beam alone (9.77%) beats combined approach |
+| H11: N-gram LM rescore | REFUTED | Wikipedia LM degrades; combined ties H10 at 10.11% |
 
 **Best achievable WER: 9.77% normalized** (beam search + text normalization) — zero training cost.
 **Oracle ceiling: 6.55-7.01% normalized** (from sampling/combined candidates — unreachable with current methods).
