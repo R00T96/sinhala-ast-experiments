@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Final Research Report — Sinhala ASR</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0a; color: #e0e0e0; line-height: 1.6; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-size: 2.2em; color: #fff; margin-bottom: 8px; }
+  h2 { font-size: 1.5em; color: #60a5fa; margin: 40px 0 16px; border-bottom: 1px solid #333; padding-bottom: 8px; }
+  h3 { font-size: 1.15em; color: #a78bfa; margin: 24px 0 12px; }
+  .subtitle { color: #888; font-size: 1.1em; margin-bottom: 32px; }
+  .hero-stat { display: flex; gap: 20px; flex-wrap: wrap; margin: 24px 0; }
+  .stat-card { background: #1a1a2e; border: 1px solid #333; border-radius: 12px; padding: 20px 24px; flex: 1; min-width: 180px; text-align: center; }
+  .stat-value { font-size: 2.2em; font-weight: 700; }
+  .stat-label { color: #888; font-size: 0.85em; margin-top: 4px; }
+  .green { color: #4ade80; }
+  .red { color: #f87171; }
+  .blue { color: #60a5fa; }
+  .yellow { color: #fbbf24; }
+  .purple { color: #a78bfa; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #222; }
+  th { background: #1a1a2e; color: #60a5fa; font-weight: 600; }
+  tr:hover { background: #111; }
+  .confirmed { color: #4ade80; font-weight: 600; }
+  .refuted { color: #f87171; font-weight: 600; }
+  .box { background: #1a1a2e; border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+  .insight { border-left: 4px solid #a78bfa; }
+  .warning { border-left: 4px solid #f87171; }
+  .success { border-left: 4px solid #4ade80; }
+  .bar-row { display: flex; align-items: center; margin: 6px 0; }
+  .bar-label { width: 220px; font-size: 0.85em; color: #aaa; text-align: right; padding-right: 12px; }
+  .bar-track { flex: 1; background: #1a1a2e; border-radius: 4px; height: 26px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.8em; font-weight: 600; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #333; color: #666; font-size: 0.85em; text-align: center; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } .hero-stat { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Sinhala ASR: From Zero to 9.77% WER</h1>
+<p class="subtitle">Complete Research Report — 11 Experiments, 2 Phases, 4 Days<br>March 20-23, 2026 | Quadro P620 (4 GB VRAM) | Total API cost: $0.55</p>
+
+<div class="hero-stat">
+  <div class="stat-card">
+    <div class="stat-value green">9.77%</div>
+    <div class="stat-label">Best WER (normalized)<br>Zero training cost</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value yellow">256%→9.8%</div>
+    <div class="stat-label">Total improvement<br>26x reduction</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value blue">11</div>
+    <div class="stat-label">Experiments run<br>6 confirmed, 5 refuted</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value purple">~7%</div>
+    <div class="stat-label">Oracle ceiling<br>Theoretical best</div>
+  </div>
+</div>
+
+<h2>The WER Journey</h2>
+
+<div style="margin:20px 0;">
+  <div class="bar-row">
+    <div class="bar-label">Whisper raw (H1)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:100%;background:#991b1b;">256.1%</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">LoRA 200 samples</div>
+    <div class="bar-track"><div class="bar-fill" style="width:60%;background:#b91c1c;">153.6%</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">LoRA 2K samples (H2)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:29%;background:#ea580c;">74.3%</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">+EWC corrections (H3)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:27.7%;background:#c2410c;">70.9%</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">Community model (H5)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:5.3%;background:#16a34a;">13.6%</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">+Beam search (H8)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:5.1%;background:#15803d;">13.1%</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">+Text normalization (H8)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.8%;background:#22c55e;">9.77% BEST</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label" style="color:#a78bfa;">Oracle (sampling)</div>
+    <div class="bar-track"><div class="bar-fill" style="width:2.6%;background:#7c3aed;">6.55% CEILING</div></div>
+  </div>
+</div>
+
+<h2>All 11 Experiments</h2>
+
+<table>
+  <tr><th>#</th><th>Experiment</th><th>Phase</th><th>Status</th><th>WER</th><th>Cost</th></tr>
+  <tr><td>H1</td><td>Whisper baseline</td><td>1</td><td class="refuted">REFUTED</td><td>256.1%</td><td>0</td></tr>
+  <tr><td>H2</td><td>LoRA fine-tune 2K</td><td>1</td><td class="confirmed">CONFIRMED</td><td>74.3%</td><td>9.2h GPU</td></tr>
+  <tr><td>H3</td><td>EWC corrections</td><td>1</td><td class="confirmed">CONFIRMED</td><td>70.9%</td><td>+10 corrections</td></tr>
+  <tr><td>H4</td><td>Bootstrap trajectory</td><td>1</td><td class="confirmed">CONFIRMED</td><td>monotonic</td><td>—</td></tr>
+  <tr><td>H5</td><td>Pre-trained model</td><td>2</td><td class="confirmed">CONFIRMED</td><td>13.6%</td><td>0</td></tr>
+  <tr><td>H6</td><td>LoRA on community model</td><td>2</td><td class="refuted">REFUTED</td><td>18.85%</td><td>2.8h GPU</td></tr>
+  <tr><td>H7</td><td>LLM correction (x3)</td><td>2</td><td class="refuted">REFUTED</td><td>19-23%</td><td>$0.45</td></tr>
+  <tr><td>H8</td><td>Beam search + norm</td><td>2</td><td class="confirmed">CONFIRMED</td><td style="color:#4ade80;font-weight:600;">9.77%</td><td>0</td></tr>
+  <tr><td>H9</td><td>Sampling + LLM rescore</td><td>2</td><td class="refuted">REFUTED</td><td>15.4%</td><td>$0.10</td></tr>
+  <tr><td>H10</td><td>Model log-prob rescore</td><td>2</td><td class="confirmed">CONFIRMED</td><td>10.11%</td><td>0</td></tr>
+  <tr><td>H10b</td><td>Combined beam+sampling</td><td>2</td><td class="refuted">REFUTED</td><td>10.34%</td><td>0</td></tr>
+</table>
+
+<h2>Five Key Discoveries</h2>
+
+<div class="box insight">
+  <h3>1. Pre-trained representations are everything</h3>
+  <p>The community Whisper-Sinhala (same architecture, same VRAM) achieves 13.6% WER with zero training vs our 74.3% after 9.2 hours. The difference is knowledge transfer from better training data (Common Voice ~11K samples vs our 2K OpenSLR). <strong>Don't train from scratch — start from a pre-trained model.</strong></p>
+</div>
+
+<div class="box warning">
+  <h3>2. LLMs cannot improve low-WER Sinhala ASR</h3>
+  <p>Four attempts (H7v1, v2, v3, H9), all degraded output. Whether rewriting freely or selecting from constrained candidates, LLMs systematically make wrong choices for Sinhala. The remaining ~10% errors are in an ambiguous zone where both ASR output and reference are linguistically valid. <strong>This is a fundamental limitation, not a prompt engineering problem.</strong></p>
+</div>
+
+<div class="box success">
+  <h3>3. Free lunch in decode optimization</h3>
+  <p>Beam search (-0.46% raw) + text normalization (-3.1%) broke the 10% WER barrier without any training or API calls. 34% of reported WER is annotation noise (punctuation/spacing), not real ASR errors. <strong>Always normalize before reporting WER.</strong></p>
+</div>
+
+<div class="box insight">
+  <h3>4. The oracle gap reveals hidden potential</h3>
+  <p>Sampling produces candidates with 7.36% oracle WER (6.55% normalized) — a 6.2% gap from greedy. The correct transcription IS in the hypothesis space. Model log-prob rescoring captures some of this (+0.35% norm), but beam search's principled sequence optimization still wins overall. <strong>A trained Sinhala LM could close the remaining gap.</strong></p>
+</div>
+
+<div class="box insight">
+  <h3>5. Consumer GPU is sufficient for research</h3>
+  <p>Every experiment ran on a Quadro P620 (4GB VRAM). Inference: 968-1631 MB. LoRA training: ~1006 MB (crashed at 4324 MB on the community model). The P620's sweet spot: batch_size=4, greedy/beam inference, LoRA on base Whisper. <strong>You don't need an A100 to do meaningful ASR research.</strong></p>
+</div>
+
+<h2>The Selection Problem</h2>
+
+<div class="two-col">
+  <div>
+    <h3>What we tried to close the oracle gap</h3>
+    <table>
+      <tr><td>LLM rescore (H9)</td><td class="red">+1.84%</td></tr>
+      <tr><td>Shortest candidate</td><td class="red">+8.97%</td></tr>
+      <tr><td>Longest candidate</td><td class="red">+9.43%</td></tr>
+      <tr><td>Median length</td><td class="red">+6.44%</td></tr>
+      <tr><td>Edit distance to greedy</td><td>0% (identical)</td></tr>
+      <tr><td>Model total log-prob (H10)</td><td class="green">-0.23%</td></tr>
+      <tr><td>Model normed log-prob (H10)</td><td class="green">-0.35%</td></tr>
+      <tr><td>Combined beam+sampling (H10b)</td><td class="red">+0.57%</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>The gap</h3>
+    <table>
+      <tr><th>Method</th><th>Norm WER</th></tr>
+      <tr><td>Greedy</td><td>10.46%</td></tr>
+      <tr><td>Model log-prob (H10)</td><td>10.11%</td></tr>
+      <tr><td><strong>Beam search (best)</strong></td><td><strong>9.77%</strong></td></tr>
+      <tr style="border-top:2px solid #444;"><td>Combined oracle</td><td>7.01%</td></tr>
+      <tr><td>Sampling oracle</td><td>6.55%</td></tr>
+    </table>
+    <p style="margin-top:12px;color:#888;font-size:0.9em;">The 2.76% gap (9.77% → 7.01%) represents room for a trained Sinhala language model or dedicated rescorer.</p>
+  </div>
+</div>
+
+<h2>Research Timeline</h2>
+<table>
+  <tr><th>Date</th><th>Activity</th><th>Key Result</th></tr>
+  <tr><td>Mar 20</td><td>Bootstrap + H1-H2</td><td>Environment setup, dataset found, baseline 256% → 74.3%</td></tr>
+  <tr><td>Mar 21</td><td>H3-H4</td><td>EWC corrections work, full trajectory confirmed</td></tr>
+  <tr><td>Mar 22</td><td>H5-H7</td><td>Community model 13.6%, LLM correction fails 3x</td></tr>
+  <tr><td>Mar 23</td><td>H8-H10b</td><td>Beam search 9.77%, oracle 6.55%, model rescore works</td></tr>
+</table>
+
+<h2>What Would Come Next</h2>
+<table>
+  <tr><th>Direction</th><th>Expected Impact</th><th>Feasibility on P620</th></tr>
+  <tr><td>KenLM n-gram Sinhala LM for rescoring</td><td>Could close oracle gap (→~8% WER)</td><td>High — CPU only, needs Sinhala text corpus</td></tr>
+  <tr><td>More training data (full OpenSLR 155K)</td><td>May improve from-scratch LoRA</td><td>Medium — 14 GB download, multi-day training</td></tr>
+  <tr><td>Whisper-medium community model</td><td>May have lower base WER</td><td>Low — ~1.5 GB VRAM for inference alone</td></tr>
+  <tr><td>Confidence-gated correction</td><td>Only fix low-confidence tokens</td><td>High — uses existing model scores</td></tr>
+</table>
+
+<footer>
+  Sinhala Voice Prototype — Final Research Report<br>
+  11 experiments | 2 phases | 4 days | Quadro P620 | $0.55 total API cost<br>
+  Generated 2026-03-23T19:00
+</footer>
+
+</div>
+</body>
+</html>

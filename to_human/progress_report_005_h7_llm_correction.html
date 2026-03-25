@@ -198,7 +198,7 @@
   <li><strong>The community model at 13.5% WER is a hard floor for post-processing approaches.</strong> Both LoRA fine-tuning (H6) and LLM correction (H7) made it worse. The remaining errors are not "fixable" without acoustic information.</li>
   <li><strong>Three consecutive negative results (H6, H7v1, H7v2) all point to the same conclusion:</strong> improving a 13.5% WER model from the text side alone is extremely difficult. The errors are in the ambiguous zone.</li>
   <li><strong>The LLM DID help for non-word ASR errors.</strong> A confidence-gated approach — only send samples where Whisper's confidence is low — might work. But this requires access to Whisper's internal confidence scores.</li>
-  <li><strong>For the AVA system, 13.5% WER may be good enough.</strong> Human speech recognition error rates are typically 4-5% for clear speech. A 13.5% rate means ~1 in 7 words is wrong — annoying but functional. The correction loop (H3) can handle specific important words.</li>
+  <li><strong>For a Sinhala Speech-Text-Speech application, 13.5% WER may be good enough.</strong> Human speech recognition error rates are typically 4-5% for clear speech. A 13.5% rate means ~1 in 7 words is wrong — annoying but functional. The correction loop (H3) can handle specific important words.</li>
 </ol>
 </div>
 

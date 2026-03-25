@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>H11 Results — N-gram LM Rescoring</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0a; color: #e0e0e0; line-height: 1.6; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-size: 2em; color: #fff; margin-bottom: 8px; }
+  h2 { font-size: 1.4em; color: #60a5fa; margin: 32px 0 12px; border-bottom: 1px solid #333; padding-bottom: 6px; }
+  h3 { font-size: 1.1em; color: #a78bfa; margin: 20px 0 8px; }
+  .subtitle { color: #888; font-size: 1em; margin-bottom: 24px; }
+  .hero-stat { display: flex; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
+  .stat-card { background: #1a1a2e; border: 1px solid #333; border-radius: 12px; padding: 16px 20px; flex: 1; min-width: 160px; text-align: center; }
+  .stat-value { font-size: 2em; font-weight: 700; }
+  .stat-label { color: #888; font-size: 0.82em; margin-top: 4px; }
+  .green { color: #4ade80; }
+  .red { color: #f87171; }
+  .blue { color: #60a5fa; }
+  .yellow { color: #fbbf24; }
+  .purple { color: #a78bfa; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #222; }
+  th { background: #1a1a2e; color: #60a5fa; font-weight: 600; }
+  tr:hover { background: #111; }
+  .box { background: #1a1a2e; border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+  .warning { border-left: 4px solid #f87171; }
+  .insight { border-left: 4px solid #a78bfa; }
+  .success { border-left: 4px solid #4ade80; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #333; color: #666; font-size: 0.85em; text-align: center; }
+  @media (max-width: 768px) { .hero-stat { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>H11: N-gram LM Rescoring — REFUTED</h1>
+<p class="subtitle">Can a Sinhala language model close the oracle gap?<br>March 25, 2026 | Pure Python 3-gram | Wikipedia corpus</p>
+
+<div class="hero-stat">
+  <div class="stat-card">
+    <div class="stat-value red">13.33%</div>
+    <div class="stat-label">LM-only WER (norm)<br>Worse than greedy (10.46%)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value yellow">10.11%</div>
+    <div class="stat-label">Best combined<br>Ties H10, doesn't beat beam</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value green">9.77%</div>
+    <div class="stat-label">Beam search (still best)<br>Unchanged</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value purple">12</div>
+    <div class="stat-label">Total experiments<br>6 confirmed, 6 refuted</div>
+  </div>
+</div>
+
+<h2>What We Tried</h2>
+
+<div class="box insight">
+  <h3>The Approach</h3>
+  <p>Downloaded Sinhala Wikipedia dump (89K articles, 78 MB). Built a pure-Python 3-gram language model on 30K articles (10.1M tokens). Used it to rescore existing H9 sampling candidates — the same candidates with a 6.55% oracle WER.</p>
+</div>
+
+<h2>Results</h2>
+<table>
+  <tr><th>Strategy</th><th>WER (norm)</th><th>vs Greedy</th><th>Improved</th><th>Degraded</th></tr>
+  <tr><td>Greedy (baseline)</td><td>10.46%</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td style="color:#f87171;">LM total score</td><td style="color:#f87171;">13.33%</td><td style="color:#f87171;">+2.87%</td><td>20</td><td>53</td></tr>
+  <tr><td style="color:#f87171;">LM per-word score</td><td style="color:#f87171;">13.68%</td><td style="color:#f87171;">+3.22%</td><td>24</td><td>54</td></tr>
+  <tr><td style="color:#fbbf24;">Combined (w=0.3)</td><td style="color:#fbbf24;">10.11%</td><td style="color:#fbbf24;">-0.35%</td><td colspan="2">Ties H10</td></tr>
+  <tr><td style="color:#4ade80;font-weight:600;">Beam search (H8)</td><td style="color:#4ade80;font-weight:600;">9.77%</td><td style="color:#4ade80;font-weight:600;">BEST</td><td colspan="2">Still unbeaten</td></tr>
+  <tr><td style="color:#a78bfa;">Oracle</td><td style="color:#a78bfa;">6.55%</td><td style="color:#a78bfa;">-3.91%</td><td>49</td><td>0</td></tr>
+</table>
+
+<h2>LM Weight Sweep</h2>
+<p>Combined score = w × LM_score + (1-w) × model_log_prob. Lower LM weight is better:</p>
+<table>
+  <tr><th>LM Weight</th><th>WER (norm)</th><th>Note</th></tr>
+  <tr><td>0.1</td><td>10.34%</td><td></td></tr>
+  <tr><td>0.2</td><td>10.46%</td><td></td></tr>
+  <tr><td style="color:#4ade80;">0.3</td><td style="color:#4ade80;">10.11%</td><td style="color:#4ade80;">Best (but = H10)</td></tr>
+  <tr><td>0.5</td><td>11.49%</td><td></td></tr>
+  <tr><td>0.7</td><td>13.10%</td><td></td></tr>
+  <tr><td>0.9</td><td>13.68%</td><td>≈ LM-only</td></tr>
+</table>
+
+<h2>Why It Failed</h2>
+
+<div class="box warning">
+  <h3>Domain Mismatch</h3>
+  <p>Wikipedia text is encyclopedic: formal, long sentences, specialized vocabulary. Our eval data (OpenSLR 52) is conversational Sinhala: short utterances, colloquial forms. The LM assigns high probability to formal constructions that don't match the speech patterns in the audio.</p>
+</div>
+
+<div class="box warning">
+  <h3>The Selection Problem is Harder Than Expected</h3>
+  <p>Six different non-beam selectors have now failed to beat beam search:</p>
+  <table>
+    <tr><th>#</th><th>Selector</th><th>Result</th></tr>
+    <tr><td>1</td><td>LLM correction (H7, 3 versions)</td><td style="color:#f87171;">+5.5 to +9.1%</td></tr>
+    <tr><td>2</td><td>LLM constrained selection (H9)</td><td style="color:#f87171;">+1.84%</td></tr>
+    <tr><td>3</td><td>Heuristics (7 strategies)</td><td style="color:#f87171;">+6.4 to +14.3%</td></tr>
+    <tr><td>4</td><td>Model log-prob (H10)</td><td style="color:#fbbf24;">-0.35% (but < beam)</td></tr>
+    <tr><td>5</td><td>Combined beam+sampling (H10b)</td><td style="color:#f87171;">+0.57%</td></tr>
+    <tr><td>6</td><td>N-gram LM (H11)</td><td style="color:#f87171;">+2.87% alone, ties H10 combined</td></tr>
+  </table>
+  <p style="margin-top:10px;"><strong>Beam search's sequence-level optimization is fundamentally superior to any post-hoc candidate selection we've tried.</strong></p>
+</div>
+
+<h2>The LM Build Journey</h2>
+<table>
+  <tr><th>Step</th><th>What Happened</th></tr>
+  <tr><td>NSINA corpus</td><td>Gated on HuggingFace — blocked</td></tr>
+  <tr><td>CC-100 Sinhala</td><td>Loading scripts deprecated — blocked</td></tr>
+  <tr><td>KenLM</td><td>Needs CMake — not available on Windows</td></tr>
+  <tr><td>Wikipedia dump</td><td>Downloaded 78 MB, extracted 89K articles</td></tr>
+  <tr><td>5-gram model</td><td>OOM at 14.5 GB — killed</td></tr>
+  <tr><td style="color:#4ade80;">3-gram model</td><td style="color:#4ade80;">Built in 42s: 10.1M tokens, 1M vocab</td></tr>
+</table>
+
+<h2>Updated Complete Results</h2>
+<table>
+  <tr><th>#</th><th>Experiment</th><th>Status</th><th>WER (norm)</th></tr>
+  <tr><td>H1</td><td>Whisper baseline</td><td style="color:#f87171;">REFUTED</td><td>256.1%</td></tr>
+  <tr><td>H2</td><td>LoRA fine-tune 2K</td><td style="color:#4ade80;">CONFIRMED</td><td>74.3%</td></tr>
+  <tr><td>H3</td><td>EWC corrections</td><td style="color:#4ade80;">CONFIRMED</td><td>70.9%</td></tr>
+  <tr><td>H4</td><td>Bootstrap trajectory</td><td style="color:#4ade80;">CONFIRMED</td><td>monotonic</td></tr>
+  <tr><td>H5</td><td>Pre-trained model</td><td style="color:#4ade80;">CONFIRMED</td><td>13.6%</td></tr>
+  <tr><td>H6</td><td>LoRA on community</td><td style="color:#f87171;">REFUTED</td><td>18.85%</td></tr>
+  <tr><td>H7</td><td>LLM correction (×3)</td><td style="color:#f87171;">REFUTED</td><td>19–23%</td></tr>
+  <tr><td>H8</td><td>Beam search + norm</td><td style="color:#4ade80;">CONFIRMED</td><td style="color:#4ade80;font-weight:700;">9.77%</td></tr>
+  <tr><td>H9</td><td>Sampling + LLM rescore</td><td style="color:#f87171;">REFUTED</td><td>15.4%</td></tr>
+  <tr><td>H10</td><td>Model log-prob rescore</td><td style="color:#4ade80;">CONFIRMED</td><td>10.11%</td></tr>
+  <tr><td>H10b</td><td>Combined beam+sampling</td><td style="color:#f87171;">REFUTED</td><td>10.34%</td></tr>
+  <tr><td>H11</td><td>N-gram LM rescore</td><td style="color:#f87171;">REFUTED</td><td>13.33%</td></tr>
+</table>
+
+<div class="box insight">
+  <h3>Key Insight</h3>
+  <p>The oracle gap (9.77% → 6.55%) may be <strong>fundamentally unclosable by external rescoring</strong>. Beam search works because it uses the acoustic model's own sequence-level optimization during decoding. Post-hoc selection (whether by LLM, model log-prob, heuristics, or n-gram LM) always loses information compared to integrated beam search. Closing the gap likely requires either (1) a larger beam, (2) a Whisper model fine-tuned on more Sinhala data, or (3) a neural rescorer trained specifically on Whisper's output distribution.</p>
+</div>
+
+<footer>
+  Sinhala Voice Prototype — H11 Progress Report<br>
+  12 experiments | 6 confirmed, 6 refuted | Beam search 9.77% still best<br>
+  Generated 2026-03-25
+</footer>
+
+</div>
+</body>
+</html>
